@@ -1,9 +1,14 @@
 # Gradle files
+# Gradle / build output
 .gradle/
 build/
+out/
 .kotlin/
+*.class
+*.log
 
 # Local configuration file (sdk path, etc)
+# Local machine config
 local.properties
 
 # Log/OS Files
@@ -18,18 +23,29 @@ captures/
 output-metadata.json
 
 # IntelliJ
+.idea/
 *.iml
 .idea/
 misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml
+.vscode/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.env*
 
 # Keystore files
+# Signing material: never commit
 *.jks
 *.keystore
+keystore.properties
 
 # Google Services (e.g. APIs or Firebase)
 google-services.json
 
 # Android Profiling
 *.hprof
+# Keep the Gradle wrapper jar
+!gradle/wrapper/gradle-wrapper.jar

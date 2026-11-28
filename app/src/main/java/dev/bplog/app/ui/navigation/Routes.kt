@@ -1,0 +1,24 @@
+package dev.bplog.app.ui.navigation
+
+import kotlinx.serialization.Serializable
+
+// Type-safe routes, contracts/ui-navigation.md "Screens and routes".
+
+@Serializable
+data object HistoryRoute
+
+/** [readingId] null means a new reading. */
+@Serializable
+data class EditReadingRoute(val readingId: Long? = null)
+
+@Serializable
+data object SummaryRoute
+
+@Serializable
+data object ExportRoute
+
+@Serializable
+data object RemindersRoute
+
+@Serializable
+data object AboutRoute

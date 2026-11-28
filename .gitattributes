@@ -1,0 +1,6 @@
+# Keep Unix line endings in this repository regardless of core.autocrlf, so gradlew and the
+# Spec Kit shell scripts stay runnable on Linux and macOS.
+* text=auto eol=lf
+*.bat text eol=crlf
+*.jar binary
+*.png binary
