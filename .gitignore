@@ -1,0 +1,26 @@
+# Gradle / build output
+.gradle/
+build/
+out/
+.kotlin/
+*.class
+*.log
+
+# Local machine config
+local.properties
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.env*
+
+# Signing material: never commit
+*.jks
+*.keystore
+keystore.properties
+
+# Keep the Gradle wrapper jar
+!gradle/wrapper/gradle-wrapper.jar

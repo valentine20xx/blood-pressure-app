@@ -1,0 +1,190 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="app_name">BP Log</string>
+
+    <!-- Common actions -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_back">Back</string>
+    <string name="action_ok">OK</string>
+
+    <!-- ESH 2023 categories (spec FR-011) -->
+    <string name="category_optimal">Optimal</string>
+    <string name="category_normal">Normal</string>
+    <string name="category_high_normal">High normal</string>
+    <string name="category_grade_1">Grade 1 hypertension</string>
+    <string name="category_grade_2">Grade 2 hypertension</string>
+    <string name="category_grade_3">Grade 3 hypertension</string>
+    <string name="category_isolated_systolic">Isolated systolic hypertension, grade %1$d</string>
+    <string name="category_content_description">Category: %1$s</string>
+    <string name="category_disclaimer">Categories follow the 2023 ESH guideline and are for information only, not a diagnosis.</string>
+    <!-- History (start screen) -->
+    <string name="history_title">BP Log</string>
+    <string name="add_reading">Add reading</string>
+    <string name="reading_saved">Reading saved</string>
+    <string name="history_empty_title">No readings yet</string>
+    <string name="history_empty_body">Tap “Add reading” to record your first blood pressure measurement.</string>
+    <string name="reading_values">%1$d/%2$d mmHg</string>
+    <!-- Values are never 1, so no plural form is needed. -->
+    <string name="reading_values_description" tools:ignore="PluralsCandidate">Systolic %1$d, diastolic %2$d millimetres of mercury</string>
+    <string name="reading_pulse">Pulse %1$d bpm</string>
+    <string name="date_with_zone">%1$s (%2$s)</string>
+
+    <!-- Add reading form -->
+    <string name="add_reading_title">Add reading</string>
+    <string name="field_systolic">Systolic (mmHg)</string>
+    <string name="field_diastolic">Diastolic (mmHg)</string>
+    <string name="field_pulse">Pulse (bpm, optional)</string>
+    <string name="field_measured_at">Measured at</string>
+    <string name="field_time">Time</string>
+    <string name="field_date">Date</string>
+    <!-- Screen-reader label for a button that shows a value, e.g. "Date: Nov 28, 2026". -->
+    <string name="label_value">%1$s: %2$s</string>
+    <string name="field_arm">Arm (optional)</string>
+    <string name="arm_left">Left</string>
+    <string name="arm_right">Right</string>
+    <string name="field_position">Position (optional)</string>
+    <string name="position_sitting">Sitting</string>
+    <string name="position_standing">Standing</string>
+    <string name="position_lying">Lying</string>
+    <string name="field_note">Note (optional)</string>
+    <string name="note_counter">%1$d/%2$d</string>
+
+    <!-- Edit and delete (user story 2) -->
+    <string name="edit_reading_title">Edit reading</string>
+    <string name="edit_reading_action">Edit reading</string>
+    <string name="delete_reading">Delete reading</string>
+    <string name="delete_reading_from">Delete reading from %1$s</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_undo">Undo</string>
+    <string name="delete_reading_confirm_title">Delete this reading?</string>
+    <string name="delete_reading_confirm_message">You can undo this for a few seconds afterwards.</string>
+    <string name="reading_deleted">Reading deleted</string>
+    <string name="times_in_zone">Times are shown in %1$s, where this reading was recorded.</string>
+
+    <!-- History menu and About (user story 2) -->
+    <string name="more_options">More options</string>
+    <string name="learn_more">Learn more</string>
+    <string name="about_title">About</string>
+    <string name="about_categories_heading">Blood pressure categories</string>
+    <string name="about_categories_intro">BP Log labels each reading using the 2023 European Society of Hypertension (ESH) classification. Values are in mmHg.</string>
+    <string name="about_range_optimal">Systolic below 120 and diastolic below 80</string>
+    <string name="about_range_normal">Systolic 120–129 and/or diastolic 80–84</string>
+    <string name="about_range_high_normal">Systolic 130–139 and/or diastolic 85–89</string>
+    <string name="about_range_grade_1">Systolic 140–159 and/or diastolic 90–99</string>
+    <string name="about_range_grade_2">Systolic 160–179 and/or diastolic 100–109</string>
+    <string name="about_range_grade_3">Systolic 180 or higher and/or diastolic 110 or higher</string>
+    <string name="about_range_isolated_systolic">Systolic 140 or higher with diastolic below 90. The grade (1, 2 or 3) follows the systolic value, as in the rows above.</string>
+    <string name="about_higher_band">When systolic and diastolic fall into different categories, the higher one applies.</string>
+    <string name="about_home_threshold">These thresholds are defined for readings taken at a clinic. For readings taken at home, ESH considers an average of 135/85 mmHg or higher to suggest high blood pressure.</string>
+    <string name="about_not_a_diagnosis">BP Log is a log, not a medical device. Categories are for information only and are not a diagnosis. Talk to your doctor about your readings.</string>
+    <string name="about_data_heading">Your data</string>
+    <string name="about_data_body">Your readings are stored only on this phone. BP Log has no internet access and never uploads them to cloud backup.</string>
+    <string name="delete_all_data">Delete all data</string>
+    <string name="action_continue">Continue</string>
+    <string name="delete_all_confirm1_title">Delete all data?</string>
+    <string name="delete_all_confirm1_message">This deletes every reading and reminder on this phone.</string>
+    <string name="delete_all_confirm2_title">Are you sure?</string>
+    <string name="delete_all_confirm2_message">This can’t be undone. Export your readings first if you want to keep a copy.</string>
+    <string name="delete_all_confirm2_action">Delete everything</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_history">History</string>
+    <string name="nav_summary">Summary</string>
+
+    <!-- Summary (user story 3) -->
+    <string name="summary_title">Summary</string>
+    <string name="period_7_days">7 days</string>
+    <string name="period_30_days">30 days</string>
+    <string name="period_90_days">90 days</string>
+    <string name="period_all">All</string>
+    <string name="period_desc_7_days">the last 7 days</string>
+    <string name="period_desc_30_days">the last 30 days</string>
+    <string name="period_desc_90_days">the last 90 days</string>
+    <string name="period_desc_all">all time</string>
+    <string name="summary_no_readings">No readings in this period.</string>
+    <string name="summary_average">Average</string>
+    <string name="summary_ranges">Systolic %1$d–%2$d · diastolic %3$d–%4$d mmHg</string>
+    <string name="summary_trend_heading">Trend</string>
+    <string name="summary_not_enough_data">Not enough data for a trend. Add at least 2 readings in this period.</string>
+    <string name="summary_categories_heading">Categories</string>
+    <string name="chart_legend_systolic">Systolic</string>
+    <string name="chart_legend_diastolic">Diastolic</string>
+    <string name="chart_legend_reference">ESH thresholds 140/90</string>
+    <string name="chart_description">Trend chart for %1$s: %2$s. Average %3$d/%4$d mmHg. Systolic from %5$d to %6$d, diastolic from %7$d to %8$d.</string>
+    <plurals name="readings_count">
+        <item quantity="one">%d reading</item>
+        <item quantity="other">%d readings</item>
+    </plurals>
+    <plurals name="based_on_readings">
+        <item quantity="one">Based on %d reading</item>
+        <item quantity="other">Based on %d readings</item>
+    </plurals>
+
+    <!-- Export (user story 4) -->
+    <string name="export_title">Export</string>
+    <string name="export_intro">Export your readings as a CSV file that opens in any spreadsheet program, for example to send to your doctor.</string>
+    <string name="export_from">From</string>
+    <string name="export_to">To</string>
+    <string name="export_file_name">File name: %1$s</string>
+    <string name="export_save">Save to device</string>
+    <string name="export_share">Share</string>
+    <string name="export_share_title">Share blood pressure readings</string>
+    <string name="export_privacy">Nothing leaves your phone until you choose where to save the file or which app to send it with.</string>
+    <string name="export_saved">Export saved</string>
+    <string name="export_nothing">Nothing to export in this date range.</string>
+    <string name="export_invalid_range">The start date must not be after the end date.</string>
+    <plurals name="export_count">
+        <item quantity="one">%d reading in this range</item>
+        <item quantity="other">%d readings in this range</item>
+    </plurals>
+
+    <!-- Reminders (user story 5) -->
+    <string name="nav_reminders">Reminders</string>
+    <string name="reminders_title">Reminders</string>
+    <string name="reminder_add">Add reminder</string>
+    <string name="reminder_new">New reminder</string>
+    <string name="reminder_edit">Edit reminder</string>
+    <string name="reminder_days">Days</string>
+    <string name="reminder_every_day">Every day</string>
+    <string name="reminder_weekdays">Weekdays</string>
+    <string name="reminder_weekends">Weekends</string>
+    <string name="reminder_invalid_time">Choose a valid time.</string>
+    <string name="reminder_no_days">Choose at least one day.</string>
+    <string name="reminder_duplicate">You already have a reminder at this time on these days.</string>
+    <string name="reminder_switch_description">Reminder at %1$s, %2$s</string>
+    <string name="reminder_delete_description">Delete reminder at %1$s</string>
+    <string name="reminder_delete_title">Delete this reminder?</string>
+    <string name="reminder_delete_message">You won’t be reminded at this time any more.</string>
+    <string name="reminders_empty_title">No reminders yet</string>
+    <string name="reminders_empty_body">Add a reminder to measure your blood pressure at the same times each day.</string>
+    <string name="reminder_notice_notifications_off">Reminders can’t appear because notifications are turned off for BP Log.</string>
+    <string name="reminder_open_settings">Open settings</string>
+    <string name="reminder_notice_may_be_late">Reminders may be a few minutes late. Allow precise reminders to get them on time.</string>
+    <string name="reminder_allow_precise">Allow precise reminders</string>
+    <string name="reminder_precise_title">Get reminders on time?</string>
+    <string name="reminder_precise_message">Without precise reminders, Android may deliver them up to 10 minutes late. Allow precise reminders on the next screen to get them at the time you set.</string>
+    <string name="reminder_precise_allow">Allow</string>
+    <string name="reminder_precise_not_now">Not now</string>
+    <string name="reminder_channel_name">Measurement reminders</string>
+    <string name="reminder_channel_description">Reminders to measure your blood pressure</string>
+    <string name="reminder_notification_title">Time to measure your blood pressure</string>
+    <string name="reminder_notification_text">Tap to add a reading.</string>
+
+    <!-- Validation (spec FR-004) -->
+    <string name="error_systolic_required">Enter the systolic value as a whole number</string>
+    <!-- Values are never 1, so no plural form is needed. -->
+    <string name="error_systolic_range" tools:ignore="PluralsCandidate">Systolic must be between %1$d and %2$d mmHg</string>
+    <string name="error_diastolic_required">Enter the diastolic value as a whole number</string>
+    <!-- Values are never 1, so no plural form is needed. -->
+    <string name="error_diastolic_range" tools:ignore="PluralsCandidate">Diastolic must be between %1$d and %2$d mmHg</string>
+    <string name="error_systolic_not_above_diastolic">Systolic must be higher than diastolic</string>
+    <!-- Values are never 1, so no plural form is needed. -->
+    <string name="error_pulse_range" tools:ignore="PluralsCandidate">Pulse must be between %1$d and %2$d bpm</string>
+    <string name="error_future_time">Time can’t be in the future</string>
+    <!-- Values are never 1, so no plural form is needed. -->
+    <string name="error_note_too_long" tools:ignore="PluralsCandidate">Note can be at most %1$d characters</string>
+    <string name="error_disk_full">Couldn’t save. Your phone is out of storage.</string>
+    <string name="error_not_found">This reading no longer exists.</string>
+    <string name="error_unknown">Something went wrong while saving. Please try again.</string>
+</resources>
