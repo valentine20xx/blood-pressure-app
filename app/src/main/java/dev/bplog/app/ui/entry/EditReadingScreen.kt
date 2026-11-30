@@ -2,6 +2,20 @@ package dev.bplog.app.ui.entry
 
 import androidx.compose.ui.semantics.contentDescription
 import android.text.format.DateFormat
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.core.content.ContextCompat
+import dev.bplog.app.domain.model.PhotoRef
+import dev.bplog.app.ui.components.PhotoImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -37,6 +51,9 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
@@ -78,12 +95,30 @@ fun EditReadingRoot(
     onSaved: () -> Unit,
     onBack: () -> Unit,
     onDeleteRequested: (Long) -> Unit,
+    onTakePhoto: () -> Unit = {},
+    /** File name of a photo just returned by the camera screen; null when none. */
+    capturedPhoto: String? = null,
+    onCapturedPhotoHandled: () -> Unit = {},
     viewModel: EditReadingViewModel = viewModel(factory = AppViewModelFactory.Default),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val keyboard = LocalSoftwareKeyboardController.current
+    val hasCamera = remember { context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY) }
+
+    // Camera access is asked for only when the user taps "Take photo" (FR-018, research P11).
+    val cameraPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) onTakePhoto() else viewModel.onAction(EditReadingAction.OnCameraPermissionDenied)
+    }
+
+    LaunchedEffect(capturedPhoto) {
+        if (capturedPhoto != null) {
+            PhotoRef.parse(capturedPhoto)?.let { viewModel.onAction(EditReadingAction.OnPhotoCaptured(it)) }
+            onCapturedPhotoHandled()
+        }
+    }
 
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
@@ -98,10 +133,20 @@ fun EditReadingRoot(
 
     EditReadingScreen(
         state = state,
+        hasCamera = hasCamera,
         snackbarHostState = snackbarHostState,
         onAction = { action ->
             when (action) {
                 EditReadingAction.OnBackClick -> onBack()
+                EditReadingAction.OnTakePhotoClick -> {
+                    keyboard?.hide()
+                    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                        PackageManager.PERMISSION_GRANTED
+                    if (granted) onTakePhoto() else cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+                EditReadingAction.OnOpenSettingsClick -> context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
+                )
                 else -> viewModel.onAction(action)
             }
         },
@@ -113,12 +158,21 @@ fun EditReadingRoot(
 fun EditReadingScreen(
     state: EditReadingState,
     onAction: (EditReadingAction) -> Unit,
+    hasCamera: Boolean = true,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     val systolicFocus = remember { FocusRequester() }
     // Jump straight into typing for a new, empty reading. When editing or after a restored draft,
     // let the user read first (focusing would put the cursor before the existing text).
-    LaunchedEffect(Unit) { if (!state.isEditing && state.systolic.isEmpty()) systolicFocus.requestFocus() }
+    // Only the first time the form opens: coming back from the camera must not pop up the
+    // keyboard over the photo the user wants to read (feature 002).
+    var autoFocusDone by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        if (!autoFocusDone && !state.isEditing && state.systolic.isEmpty() && !state.hasPhoto) {
+            systolicFocus.requestFocus()
+        }
+        autoFocusDone = true
+    }
 
     Scaffold(
         topBar = {
@@ -159,6 +213,8 @@ fun EditReadingScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            PhotoSection(state = state, hasCamera = hasCamera, onAction = onAction)
+
             NumberField(
                 value = state.systolic,
                 onValueChange = { onAction(EditReadingAction.OnSystolicChange(it)) },
@@ -282,6 +338,59 @@ fun EditReadingScreen(
     }
 }
 
+/**
+ * Photo of the monitor display (specs/002-reading-photo contracts/ui-navigation.md "Edit form").
+ * Without a photo: "Take photo". With one: the preview, "Retake" and the note that every field
+ * is optional.
+ */
+@Composable
+private fun PhotoSection(state: EditReadingState, hasCamera: Boolean, onAction: (EditReadingAction) -> Unit) {
+    val photo = state.photo
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (photo != null) {
+            val description = stringResource(R.string.photo_description, "${state.dateText} ${state.timeText}")
+            PhotoImage(
+                photo = photo,
+                contentDescription = description,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .testTag(TestTags.PHOTO_PREVIEW),
+            )
+            Text(
+                text = stringResource(R.string.photo_all_optional),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (hasCamera) {
+            OutlinedButton(
+                onClick = { onAction(EditReadingAction.OnTakePhotoClick) },
+                modifier = Modifier
+                    .heightIn(min = 48.dp)
+                    .testTag(TestTags.TAKE_PHOTO),
+            ) {
+                Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
+                Text(
+                    stringResource(if (photo == null) R.string.photo_take else R.string.photo_retake),
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+        if (state.cameraPermissionDenied) {
+            Text(
+                text = stringResource(R.string.camera_permission_denied),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+            TextButton(onClick = { onAction(EditReadingAction.OnOpenSettingsClick) }) {
+                Text(stringResource(R.string.action_open_settings))
+            }
+        }
+    }
+}
+
 @Composable
 private fun SectionLabel(text: String) {
     Text(
@@ -358,6 +467,21 @@ private fun EditReadingScreenPreview() {
                 position = Position.SITTING,
                 note = "After coffee",
                 errors = listOf(ReadingError.SystolicNotAboveDiastolic),
+            ),
+            onAction = {},
+        )
+    }
+}
+
+@Preview(showBackground = true, heightDp = 900)
+@Composable
+private fun EditReadingScreenPhotoPreview() {
+    BpLogTheme(dynamicColor = false) {
+        EditReadingScreen(
+            state = EditReadingState(
+                measuredAt = Instant.parse("2026-11-30T20:10:00Z"),
+                zoneId = ZoneId.of("Europe/Berlin"),
+                photo = PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"),
             ),
             onAction = {},
         )

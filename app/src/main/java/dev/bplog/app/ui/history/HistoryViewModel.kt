@@ -4,7 +4,6 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.bplog.app.R
-import dev.bplog.app.domain.EshClassifier
 import dev.bplog.app.domain.ReadingLocalDataSource
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.Reading
@@ -31,12 +30,17 @@ data class HistoryItemUi(
     val dateText: String,
     /** [dateText], plus the zone when it differs from the device's current zone. */
     val dateLabel: UiText,
-    val systolic: Int,
-    val diastolic: Int,
+    /** Null when not entered (photo readings, feature 002). */
+    val systolic: Int?,
+    val diastolic: Int?,
     val pulse: Int?,
-    val category: BpCategory,
+    /** Null unless both values are present (FR-013). */
+    val category: BpCategory?,
     val recordedInOtherZone: Boolean,
-)
+    val hasPhoto: Boolean = false,
+) {
+    val hasValues: Boolean get() = systolic != null && diastolic != null
+}
 
 @Stable
 data class HistoryState(
@@ -149,8 +153,9 @@ class HistoryViewModel(
             systolic = systolic,
             diastolic = diastolic,
             pulse = pulse,
-            category = EshClassifier.classify(systolic, diastolic),
+            category = category,
             recordedInOtherZone = otherZone,
+            hasPhoto = photo != null,
         )
     }
 }

@@ -5,6 +5,7 @@ import dev.bplog.app.domain.ReadingError
 import dev.bplog.app.domain.model.Arm
 import dev.bplog.app.domain.model.Position
 import dev.bplog.app.domain.model.Reading
+import dev.bplog.app.fakes.FakePhotoStore
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
 import dev.bplog.app.fakes.MainDispatcherRule
@@ -44,7 +45,7 @@ class EditReadingViewModelEditTest {
     )
 
     private fun viewModel(id: Long?, handle: SavedStateHandle = SavedStateHandle()) =
-        EditReadingViewModel(handle, id, dataSource, clock.clock, clock.zoneProvider)
+        EditReadingViewModel(handle, id, dataSource, clock.clock, clock.zoneProvider, FakePhotoStore())
 
     @Test
     fun loadingFillsTheFormInTheReadingsOwnZone() = runTest {

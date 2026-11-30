@@ -21,7 +21,8 @@ sealed interface ReadingError : Error {
 }
 
 /**
- * Checks a reading before it is saved (spec FR-004, constitution Principle II).
+ * Checks a reading before it is saved (spec FR-004, constitution Principle II). With a photo,
+ * systolic and diastolic are optional (specs/002-reading-photo data-model.md "Validation rules").
  * Returns every broken rule so the user sees all problems at once. Never changes values.
  */
 object ReadingValidator {
@@ -42,6 +43,9 @@ object ReadingValidator {
         val systolic = parseWholeNumber(input.systolic)
         val systolicInRange = systolic != null && systolic in SYSTOLIC_MIN..SYSTOLIC_MAX
         when {
+            input.hasPhoto && input.systolic.isBlank() -> Unit
+            // With a photo a blank field is fine, so junk is reported as out of range.
+            input.hasPhoto && !systolicInRange -> errors += ReadingError.SystolicOutOfRange(SYSTOLIC_MIN, SYSTOLIC_MAX)
             systolic == null -> errors += ReadingError.SystolicRequired
             !systolicInRange -> errors += ReadingError.SystolicOutOfRange(SYSTOLIC_MIN, SYSTOLIC_MAX)
         }
@@ -49,6 +53,8 @@ object ReadingValidator {
         val diastolic = parseWholeNumber(input.diastolic)
         val diastolicInRange = diastolic != null && diastolic in DIASTOLIC_MIN..DIASTOLIC_MAX
         when {
+            input.hasPhoto && input.diastolic.isBlank() -> Unit
+            input.hasPhoto && !diastolicInRange -> errors += ReadingError.DiastolicOutOfRange(DIASTOLIC_MIN, DIASTOLIC_MAX)
             diastolic == null -> errors += ReadingError.DiastolicRequired
             !diastolicInRange -> errors += ReadingError.DiastolicOutOfRange(DIASTOLIC_MIN, DIASTOLIC_MAX)
         }
@@ -74,6 +80,13 @@ object ReadingValidator {
 
         return errors
     }
+
+    /**
+     * A photo may only be removed when systolic and diastolic are both filled in, because a
+     * reading without a photo needs them (FR-008). Range errors are left to [validate].
+     */
+    fun canRemovePhoto(input: ReadingInput): Boolean =
+        input.systolic.isNotBlank() && input.diastolic.isNotBlank()
 
     /** Parses a whole number, ignoring surrounding whitespace; null if missing or not an integer. */
     fun parseWholeNumber(text: String): Int? {

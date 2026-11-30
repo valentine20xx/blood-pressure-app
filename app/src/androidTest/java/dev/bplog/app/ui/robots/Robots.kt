@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.ComposeTestRule
@@ -176,4 +177,31 @@ class RemindersRobot(private val rule: ComposeTestRule) {
     }
 
     fun waitForEmptyState() = apply { rule.waitForText("No reminders yet") }
+}
+
+/** Photo of the monitor display on the form and the camera screen (feature 002). */
+class CameraRobot(private val rule: ComposeTestRule) {
+
+    fun tapTakePhoto() = apply { rule.onNodeWithTag(TestTags.TAKE_PHOTO).performScrollTo().performClick() }
+
+    /** Waits for the live viewfinder's shutter to be enabled, then takes the picture. */
+    fun shoot() = apply {
+        rule.waitUntil(15_000) {
+            rule.onAllNodesWithTag(TestTags.CAMERA_SHUTTER).fetchSemanticsNodes().isNotEmpty()
+        }
+        // The camera needs a moment to start streaming before a capture succeeds.
+        Thread.sleep(1_500)
+        rule.onNodeWithTag(TestTags.CAMERA_SHUTTER).assertIsEnabled().performClick()
+    }
+
+    fun close() = apply {
+        rule.waitUntil(15_000) { rule.onAllNodesWithTag(TestTags.CAMERA_CLOSE).fetchSemanticsNodes().isNotEmpty() }
+        rule.onNodeWithTag(TestTags.CAMERA_CLOSE).performClick()
+    }
+
+    fun waitForPreview() = apply {
+        rule.waitUntil(20_000) { rule.onAllNodesWithTag(TestTags.PHOTO_PREVIEW).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    fun assertNoPreview() = apply { rule.onNodeWithTag(TestTags.PHOTO_PREVIEW).assertDoesNotExist() }
 }

@@ -5,6 +5,14 @@ import dev.bplog.app.data.DeviceDataWiper
 import dev.bplog.app.data.RoomReadingDataSource
 import dev.bplog.app.data.RoomReminderDataSource
 import dev.bplog.app.data.db.BpDatabase
+import dev.bplog.app.data.photo.FilePhotoStore
+import dev.bplog.app.domain.PhotoStore
+import dev.bplog.app.domain.util.Result
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.time.Duration
 import dev.bplog.app.domain.DataWiper
 import dev.bplog.app.domain.ExportFileStore
 import dev.bplog.app.export.AndroidExportFileStore
@@ -45,4 +53,21 @@ class AppContainer(context: Context) {
     val dataWiper: DataWiper get() = deviceDataWiper
 
     val exportFileStore: ExportFileStore by lazy { AndroidExportFileStore(context) }
+
+    /** Photos of the monitor display (feature 002, research P4). */
+    val photoStore: PhotoStore by lazy { FilePhotoStore(context) }
+
+    /** Work that outlives a screen, such as the photo orphan sweep. */
+    val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /**
+     * Deletes photo files that no reading uses and that are older than a day, left behind by a
+     * crash or process death between steps (research P9). The day keeps a restored draft safe.
+     */
+    fun sweepOrphanPhotos() {
+        appScope.launch {
+            val refs = readingDataSource.photoRefs()
+            if (refs is Result.Success) photoStore.deleteOrphans(refs.data, clock().minus(Duration.ofHours(24)))
+        }
+    }
 }

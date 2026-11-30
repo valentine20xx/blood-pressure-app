@@ -12,6 +12,7 @@ import dev.bplog.app.domain.model.ReadingInput
 import org.junit.Test
 import java.time.Instant
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /** data-model.md "Validation rules" for Reading; contracts/domain-api.md required cases. */
@@ -25,7 +26,8 @@ class ReadingValidatorTest {
         pulse: String = "",
         measuredAt: Instant = now,
         note: String = "",
-    ) = ReadingInput(systolic, diastolic, pulse, measuredAt, note)
+        hasPhoto: Boolean = false,
+    ) = ReadingInput(systolic, diastolic, pulse, measuredAt, note, hasPhoto)
 
     private fun errors(i: ReadingInput) = ReadingValidator.validate(i, now)
 
@@ -123,5 +125,58 @@ class ReadingValidatorTest {
     @Test
     fun numbersMayHaveSurroundingWhitespace() {
         assertTrue(errors(input(systolic = " 128 ", diastolic = "82 ", pulse = " 70")).isEmpty())
+    }
+
+    // Feature 002: specs/002-reading-photo data-model.md "Validation rules" (ReadingInput.hasPhoto).
+
+    @Test
+    fun withPhotoEveryValueIsOptional() {
+        assertTrue(errors(input(systolic = "", diastolic = "", hasPhoto = true)).isEmpty())
+        assertTrue(errors(input(systolic = "  ", diastolic = "", pulse = "", hasPhoto = true)).isEmpty())
+        assertTrue(errors(input(systolic = "128", diastolic = "", hasPhoto = true)).isEmpty())
+        assertTrue(errors(input(systolic = "", diastolic = "82", hasPhoto = true)).isEmpty())
+    }
+
+    @Test
+    fun withPhotoEnteredValuesAreStillRangeChecked() {
+        assertEquals(listOf(SystolicOutOfRange(60, 260)), errors(input(systolic = "300", diastolic = "", hasPhoto = true)))
+        assertEquals(listOf(DiastolicOutOfRange(30, 160)), errors(input(systolic = "", diastolic = "20", hasPhoto = true)))
+        assertEquals(listOf(PulseOutOfRange(30, 220)), errors(input(systolic = "", diastolic = "", pulse = "10", hasPhoto = true)))
+    }
+
+    @Test
+    fun withPhotoANonNumberIsOutOfRangeNotRequired() {
+        assertEquals(listOf(SystolicOutOfRange(60, 260)), errors(input(systolic = "12a", diastolic = "", hasPhoto = true)))
+        assertEquals(listOf(DiastolicOutOfRange(30, 160)), errors(input(diastolic = "8.5", hasPhoto = true)))
+    }
+
+    @Test
+    fun withPhotoRelationAppliesWhenBothAreEntered() {
+        assertEquals(listOf(SystolicNotAboveDiastolic), errors(input(systolic = "80", diastolic = "120", hasPhoto = true)))
+    }
+
+    @Test
+    fun withPhotoOtherRulesStillApply() {
+        assertEquals(
+            listOf(MeasuredInFuture, NoteTooLong(500)),
+            errors(input(systolic = "", diastolic = "", measuredAt = now.plusSeconds(61), note = "x".repeat(501), hasPhoto = true)),
+        )
+    }
+
+    @Test
+    fun withoutPhotoTheRulesOf001AreUnchanged() {
+        assertEquals(listOf(SystolicRequired), errors(input(systolic = "", hasPhoto = false)))
+        assertEquals(listOf(SystolicRequired), errors(input(systolic = "12a", hasPhoto = false)))
+        assertEquals(listOf(DiastolicRequired), errors(input(diastolic = "", hasPhoto = false)))
+    }
+
+    @Test
+    fun photoCanBeRemovedOnlyWhenBothValuesAreFilledIn() {
+        assertTrue(ReadingValidator.canRemovePhoto(input(systolic = "128", diastolic = "82", hasPhoto = true)))
+        // Range errors are caught on save, not here.
+        assertTrue(ReadingValidator.canRemovePhoto(input(systolic = "300", diastolic = "82", hasPhoto = true)))
+        assertFalse(ReadingValidator.canRemovePhoto(input(systolic = "", diastolic = "82", hasPhoto = true)))
+        assertFalse(ReadingValidator.canRemovePhoto(input(systolic = "128", diastolic = "  ", hasPhoto = true)))
+        assertFalse(ReadingValidator.canRemovePhoto(input(systolic = "", diastolic = "", hasPhoto = true)))
     }
 }

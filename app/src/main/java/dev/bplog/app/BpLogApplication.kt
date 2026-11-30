@@ -11,5 +11,6 @@ class BpLogApplication : Application() {
         super.onCreate()
         container = AppContainer(this)
         ReminderNotifications.createChannel(this)
+        container.sweepOrphanPhotos()
     }
 }

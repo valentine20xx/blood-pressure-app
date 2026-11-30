@@ -5,6 +5,7 @@ import dev.bplog.app.R
 import dev.bplog.app.domain.ReadingError
 import dev.bplog.app.domain.model.Arm
 import dev.bplog.app.domain.model.Position
+import dev.bplog.app.fakes.FakePhotoStore
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
 import dev.bplog.app.fakes.MainDispatcherRule
@@ -39,7 +40,7 @@ class EditReadingViewModelNewTest {
     private val dataSource = FakeReadingLocalDataSource()
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle()) =
-        EditReadingViewModel(handle, null, dataSource, clock.clock, clock.zoneProvider)
+        EditReadingViewModel(handle, null, dataSource, clock.clock, clock.zoneProvider, FakePhotoStore())
 
     private fun EditReadingViewModel.act(vararg actions: EditReadingAction) = actions.forEach(::onAction)
 

@@ -22,3 +22,7 @@ data object RemindersRoute
 
 @Serializable
 data object AboutRoute
+
+/** In-app camera; returns the stored photo to the edit form (specs/002-reading-photo P11). */
+@Serializable
+data object CapturePhotoRoute

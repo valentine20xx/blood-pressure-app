@@ -5,10 +5,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.bplog.app.R
+import dev.bplog.app.domain.PhotoStore
 import dev.bplog.app.domain.ReadingError
 import dev.bplog.app.domain.ReadingLocalDataSource
 import dev.bplog.app.domain.ReadingValidator
 import dev.bplog.app.domain.model.Arm
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Position
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.domain.model.ReadingInput
@@ -16,6 +18,9 @@ import dev.bplog.app.domain.util.Result
 import dev.bplog.app.domain.util.asEmptyResult
 import dev.bplog.app.ui.util.UiText
 import dev.bplog.app.ui.util.toUiText
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -51,8 +56,13 @@ data class EditReadingState(
     val showDatePicker: Boolean = false,
     val showTimePicker: Boolean = false,
     val showDeleteConfirm: Boolean = false,
+    /** Photo of the monitor display on the form: the stored one or a new draft (feature 002). */
+    val photo: PhotoRef? = null,
+    /** The user denied camera access; the form explains how to allow it. */
+    val cameraPermissionDenied: Boolean = false,
 ) {
     val isEditing: Boolean get() = original != null
+    val hasPhoto: Boolean get() = photo != null
     val localDateTime: ZonedDateTime get() = measuredAt.atZone(zoneId)
     val dateText: String get() = localDateTime.format(DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM))
     val timeText: String get() = localDateTime.format(DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT))
@@ -91,6 +101,14 @@ sealed interface EditReadingAction {
     data object OnDeleteConfirm : EditReadingAction
     data object OnDeleteDismiss : EditReadingAction
 
+    /** The camera screen returned a stored photo (feature 002, research P11). */
+    data class OnPhotoCaptured(val photo: PhotoRef) : EditReadingAction
+    data object OnCameraPermissionDenied : EditReadingAction
+
+    /** Handled by the Root composable: permission check, then the camera screen. */
+    data object OnTakePhotoClick : EditReadingAction
+    data object OnOpenSettingsClick : EditReadingAction
+
     /** Handled by the Root composable (navigation). */
     data object OnBackClick : EditReadingAction
 }
@@ -110,6 +128,10 @@ sealed interface EditReadingEvent {
  * The reading form: add (user story 1) and edit (user story 2). Editing keeps the reading's
  * id, createdAt and time zone; times are shown and changed in the reading's own zone.
  * Typed values are kept in [SavedStateHandle] so they survive process death.
+ *
+ * Feature 002: the form can hold a photo of the monitor display. With a photo every value is
+ * optional. A new photo is a draft until saved; drafts are deleted when replaced or when the
+ * form is left without saving (specs/002-reading-photo data-model.md "Lifecycle (additions)").
  */
 class EditReadingViewModel(
     private val savedStateHandle: SavedStateHandle,
@@ -117,6 +139,9 @@ class EditReadingViewModel(
     private val dataSource: ReadingLocalDataSource,
     private val clock: () -> Instant,
     zone: () -> ZoneId,
+    private val photoStore: PhotoStore,
+    /** Outlives this ViewModel, so a draft photo can still be deleted in [onCleared]. */
+    private val cleanupScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(EditReadingState(measuredAt = clock(), zoneId = zone()))
@@ -138,8 +163,8 @@ class EditReadingViewModel(
                         val reading = result.data
                         _state.update {
                             it.copy(
-                                systolic = reading.systolic.toString(),
-                                diastolic = reading.diastolic.toString(),
+                                systolic = reading.systolic?.toString().orEmpty(),
+                                diastolic = reading.diastolic?.toString().orEmpty(),
                                 pulse = reading.pulse?.toString().orEmpty(),
                                 measuredAt = reading.measuredAt,
                                 zoneId = reading.zoneId,
@@ -147,6 +172,7 @@ class EditReadingViewModel(
                                 position = reading.position,
                                 note = reading.note.orEmpty(),
                                 original = reading,
+                                photo = reading.photo,
                                 showZone = reading.zoneId.normalized() != zone().normalized(),
                             ).withDraft()
                         }
@@ -202,7 +228,36 @@ class EditReadingViewModel(
                 val id = _state.value.original?.id ?: return
                 viewModelScope.launch { _events.send(EditReadingEvent.DeleteRequested(id)) }
             }
-            EditReadingAction.OnBackClick -> Unit
+            is EditReadingAction.OnPhotoCaptured -> {
+                val previous = _state.value.photo
+                updateForm {
+                    copy(
+                        photo = action.photo,
+                        cameraPermissionDenied = false,
+                        // Values became optional, so "required" errors no longer apply.
+                        errors = errors.filterNot {
+                            it is ReadingError.SystolicRequired || it is ReadingError.DiastolicRequired
+                        },
+                    )
+                }
+                if (previous != null && previous != action.photo) deleteIfDraft(previous)
+            }
+            EditReadingAction.OnCameraPermissionDenied -> _state.update { it.copy(cameraPermissionDenied = true) }
+            EditReadingAction.OnTakePhotoClick, EditReadingAction.OnOpenSettingsClick, EditReadingAction.OnBackClick -> Unit
+        }
+    }
+
+    /** Deletes [photo] unless it belongs to the stored reading being edited. */
+    private fun deleteIfDraft(photo: PhotoRef) {
+        if (photo == _state.value.original?.photo) return
+        viewModelScope.launch { photoStore.delete(photo) }
+    }
+
+    override fun onCleared() {
+        // Leaving without saving: a draft photo must not stay behind (research P9).
+        val draft = _state.value.photo
+        if (!saved && draft != null && draft != _state.value.original?.photo) {
+            cleanupScope.launch { photoStore.delete(draft) }
         }
     }
 
@@ -212,7 +267,7 @@ class EditReadingViewModel(
 
         val now = clock()
         val errors = ReadingValidator.validate(
-            ReadingInput(s.systolic, s.diastolic, s.pulse, s.measuredAt, s.note),
+            ReadingInput(s.systolic, s.diastolic, s.pulse, s.measuredAt, s.note, hasPhoto = s.hasPhoto),
             now,
         )
         if (errors.isNotEmpty()) {
@@ -222,8 +277,9 @@ class EditReadingViewModel(
 
         val reading = Reading(
             id = s.original?.id ?: 0,
-            systolic = s.systolic.trim().toInt(),
-            diastolic = s.diastolic.trim().toInt(),
+            // Blank only when there is a photo (validated above).
+            systolic = s.systolic.trim().toIntOrNull(),
+            diastolic = s.diastolic.trim().toIntOrNull(),
             pulse = s.pulse.trim().takeIf { it.isNotEmpty() }?.toInt(),
             measuredAt = s.measuredAt,
             zoneId = s.zoneId,
@@ -232,6 +288,7 @@ class EditReadingViewModel(
             note = s.note.trim().takeIf { it.isNotEmpty() },
             createdAt = s.original?.createdAt ?: now,
             updatedAt = now,
+            photo = s.photo,
         )
 
         _state.update { it.copy(isSaving = true, errors = emptyList()) }
@@ -241,6 +298,9 @@ class EditReadingViewModel(
                 is Result.Success -> {
                     saved = true
                     clearDraft()
+                    // The stored reading no longer uses a replaced or removed photo.
+                    val oldPhoto = s.original?.photo
+                    if (oldPhoto != null && oldPhoto != s.photo) photoStore.delete(oldPhoto)
                     _state.update { it.copy(isSaving = false) }
                     _events.send(EditReadingEvent.Saved)
                 }
@@ -268,6 +328,7 @@ class EditReadingViewModel(
         savedStateHandle[KEY_MEASURED_AT] = s.measuredAt.toEpochMilli()
         savedStateHandle[KEY_ARM] = s.arm?.name
         savedStateHandle[KEY_POSITION] = s.position?.name
+        savedStateHandle[KEY_PHOTO] = s.photo?.fileName
     }
 
     private fun EditReadingState.withDraft(): EditReadingState {
@@ -280,11 +341,12 @@ class EditReadingViewModel(
             measuredAt = savedStateHandle.get<Long>(KEY_MEASURED_AT)?.let(Instant::ofEpochMilli) ?: measuredAt,
             arm = savedStateHandle.get<String>(KEY_ARM)?.let(Arm::valueOf),
             position = savedStateHandle.get<String>(KEY_POSITION)?.let(Position::valueOf),
+            photo = PhotoRef.parse(savedStateHandle[KEY_PHOTO]),
         )
     }
 
     private fun clearDraft() {
-        listOf(KEY_DRAFT, KEY_SYSTOLIC, KEY_DIASTOLIC, KEY_PULSE, KEY_NOTE, KEY_MEASURED_AT, KEY_ARM, KEY_POSITION)
+        listOf(KEY_DRAFT, KEY_SYSTOLIC, KEY_DIASTOLIC, KEY_PULSE, KEY_NOTE, KEY_MEASURED_AT, KEY_ARM, KEY_POSITION, KEY_PHOTO)
             .forEach { savedStateHandle.remove<Any>(it) }
     }
 
@@ -298,6 +360,7 @@ class EditReadingViewModel(
         const val KEY_MEASURED_AT = "draft_measured_at"
         const val KEY_ARM = "draft_arm"
         const val KEY_POSITION = "draft_position"
+        const val KEY_PHOTO = "draft_photo"
 
         fun String.digitsOnly(): String = filter { it.isDigit() }.take(MAX_DIGITS)
 

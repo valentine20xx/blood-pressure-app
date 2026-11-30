@@ -45,6 +45,11 @@ class DataWiperTest {
         db.reminderDao().insert(ReminderEntity(hour = 7, minute = 30, daysOfWeek = 127, enabled = true))
         val exports = File(context.cacheDir, "exports").apply { mkdirs() }
         File(exports, "bp-log_2026-11-01_2026-11-28.csv").writeText("x")
+        // Feature 002: reading photos and the camera's temp file (data-model.md "Delete all data").
+        val photos = File(context.filesDir, "photos").apply { mkdirs() }
+        File(photos, "3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg").writeText("photo")
+        val camera = File(context.cacheDir, "camera").apply { mkdirs() }
+        File(camera, "capture.jpg").writeText("temp")
 
         var cleanupRan = false
         val wiper = DeviceDataWiper(db, context)
@@ -54,6 +59,8 @@ class DataWiperTest {
         assertTrue(db.readingDao().observeAll().first().isEmpty())
         assertEquals(emptyList(), db.reminderDao().observeAll().first())
         assertFalse(exports.exists())
+        assertFalse(photos.exists() && photos.list()!!.isNotEmpty(), "no photo files may remain (SC-007)")
+        assertFalse(camera.exists())
         assertTrue(cleanupRan)
     }
 }
