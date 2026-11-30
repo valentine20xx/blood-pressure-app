@@ -1,6 +1,7 @@
 package dev.bplog.app.ui.history
 
 import dev.bplog.app.domain.model.BpCategory
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
@@ -140,5 +141,32 @@ class HistoryViewModelTest {
         assertTrue(vm.current().isMenuOpen)
         vm.onAction(HistoryAction.OnAboutClick)
         assertFalse(vm.current().isMenuOpen)
+    }
+
+    // Feature 002 (contracts/ui-navigation.md "History").
+
+    @Test
+    fun photoOnlyAndPartialReadingsHaveNoCategoryAndShowThePhoto() = runTest {
+        val photo = PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg")
+        dataSource.seed(reading(minutesAgo = 30).copy(systolic = null, diastolic = null, photo = photo))
+        dataSource.seed(reading(minutesAgo = 20).copy(systolic = 128, diastolic = null, photo = photo))
+        dataSource.seed(reading(minutesAgo = 10, systolic = 128))
+
+        val (complete, systolicOnly, photoOnly) = viewModel().current().items
+
+        assertEquals(BpCategory.Normal, complete.category)
+        assertFalse(complete.hasPhoto)
+        assertTrue(complete.hasValues)
+
+        assertEquals(128, systolicOnly.systolic)
+        assertNull(systolicOnly.diastolic)
+        assertNull(systolicOnly.category)
+        assertFalse(systolicOnly.hasValues)
+        assertTrue(systolicOnly.hasPhoto)
+
+        assertNull(photoOnly.systolic)
+        assertNull(photoOnly.category)
+        assertFalse(photoOnly.hasValues)
+        assertTrue(photoOnly.hasPhoto)
     }
 }

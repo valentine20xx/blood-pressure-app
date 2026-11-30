@@ -51,10 +51,16 @@ data class TrendChartData(
             startLabel: String = "",
             endLabel: String = "",
         ): TrendChartData {
-            val low = minOf(readings.minOf { it.diastolic }, REFERENCE_DIASTOLIC) - MARGIN
-            val high = maxOf(readings.maxOf { it.systolic }, REFERENCE_SYSTOLIC) + MARGIN
+            // Only readings with both values are charted (specs/002-reading-photo P7).
+            val points = readings.mapNotNull { r ->
+                val systolic = r.systolic ?: return@mapNotNull null
+                val diastolic = r.diastolic ?: return@mapNotNull null
+                ChartPoint(r.measuredAt.toEpochMilli(), systolic, diastolic)
+            }
+            val low = minOf(points.minOfOrNull { it.diastolic } ?: REFERENCE_DIASTOLIC, REFERENCE_DIASTOLIC) - MARGIN
+            val high = maxOf(points.maxOfOrNull { it.systolic } ?: REFERENCE_SYSTOLIC, REFERENCE_SYSTOLIC) + MARGIN
             return TrendChartData(
-                points = readings.map { ChartPoint(it.measuredAt.toEpochMilli(), it.systolic, it.diastolic) },
+                points = points,
                 startMillis = startMillis,
                 endMillis = endMillis,
                 yMin = (Math.floorDiv(low, 10) * 10).coerceAtLeast(0),

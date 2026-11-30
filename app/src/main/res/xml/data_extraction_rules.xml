@@ -8,9 +8,12 @@
     <cloud-backup>
         <exclude domain="database" path="." />
         <exclude domain="sharedpref" path="." />
+        <!-- Reading photos are health data too (constitution 1.1.0, feature 002 research P4). -->
+        <exclude domain="file" path="photos/" />
     </cloud-backup>
     <device-transfer>
         <include domain="database" path="." />
         <include domain="sharedpref" path="." />
+        <include domain="file" path="photos/" />
     </device-transfer>
 </data-extraction-rules>

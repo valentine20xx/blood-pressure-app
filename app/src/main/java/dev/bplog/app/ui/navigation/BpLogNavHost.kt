@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.bplog.app.R
 import dev.bplog.app.ui.about.AboutRoot
+import dev.bplog.app.ui.camera.CapturePhotoRoot
 import dev.bplog.app.ui.entry.EditReadingRoot
 import dev.bplog.app.ui.export.ExportRoot
 import dev.bplog.app.ui.history.HistoryRoot
@@ -42,6 +43,9 @@ import kotlin.reflect.KClass
 
 private const val KEY_READING_SAVED = "reading_saved"
 private const val KEY_DELETE_READING_ID = "delete_reading_id"
+
+/** File name of a photo the camera screen hands back to the edit form (research P11). */
+private const val KEY_CAPTURED_PHOTO = "captured_photo"
 
 /** A bottom-bar destination (contracts/ui-navigation.md). */
 private data class TopLevelDestination(
@@ -145,7 +149,9 @@ fun BpLogNavHost(
             composable<ExportRoute> {
                 ExportRoot(onBack = dropUnlessResumed { navController.popBackStack() })
             }
-            composable<EditReadingRoute> {
+            composable<EditReadingRoute> { entry ->
+                val captured by entry.savedStateHandle.getStateFlow<String?>(KEY_CAPTURED_PHOTO, null)
+                    .collectAsStateWithLifecycle()
                 EditReadingRoot(
                     onSaved = {
                         navController.previousBackStackEntry?.savedStateHandle?.set(KEY_READING_SAVED, true)
@@ -156,6 +162,19 @@ fun BpLogNavHost(
                         navController.previousBackStackEntry?.savedStateHandle?.set(KEY_DELETE_READING_ID, id)
                         navController.popBackStack()
                     },
+                    // Not dropUnlessResumed: a permission result can arrive before the form is resumed.
+                    onTakePhoto = { navController.navigate(CapturePhotoRoute) { launchSingleTop = true } },
+                    capturedPhoto = captured,
+                    onCapturedPhotoHandled = { entry.savedStateHandle[KEY_CAPTURED_PHOTO] = null },
+                )
+            }
+            composable<CapturePhotoRoute> {
+                CapturePhotoRoot(
+                    onCaptured = { photo ->
+                        navController.previousBackStackEntry?.savedStateHandle?.set(KEY_CAPTURED_PHOTO, photo.fileName)
+                        navController.popBackStack()
+                    },
+                    onClose = dropUnlessResumed { navController.popBackStack() },
                 )
             }
             composable<AboutRoute> {

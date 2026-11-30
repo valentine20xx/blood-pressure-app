@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -16,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -238,7 +240,6 @@ private fun DisclaimerHeader(onLearnMore: () -> Unit) {
 
 @Composable
 private fun ReadingRow(item: HistoryItemUi, onClick: () -> Unit, onDelete: () -> Unit) {
-    val valuesDescription = stringResource(R.string.reading_values_description, item.systolic, item.diastolic)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -257,15 +258,12 @@ private fun ReadingRow(item: HistoryItemUi, onClick: () -> Unit, onDelete: () ->
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Text(
-                text = stringResource(R.string.reading_values, item.systolic, item.diastolic),
-                style = MaterialTheme.typography.headlineSmall,
-                modifier = Modifier.semantics { contentDescription = valuesDescription },
-            )
+            ReadingValues(item)
             item.pulse?.let { pulse ->
                 Text(text = stringResource(R.string.reading_pulse, pulse), style = MaterialTheme.typography.bodyLarge)
             }
-            CategoryChip(item.category)
+            item.category?.let { CategoryChip(it) }
+            if (item.hasPhoto) PhotoLabel()
         }
         IconButton(
             onClick = onDelete,
@@ -279,6 +277,65 @@ private fun ReadingRow(item: HistoryItemUi, onClick: () -> Unit, onDelete: () ->
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/**
+ * The values area (contracts/ui-navigation.md "History", feature 002): "128/82 mmHg", a partial
+ * "128/– mmHg", and "Values not entered" in text whenever a value is missing (FR-012).
+ */
+@Composable
+private fun ReadingValues(item: HistoryItemUi) {
+    val systolic = item.systolic
+    val diastolic = item.diastolic
+    val (text, description) = when {
+        systolic != null && diastolic != null ->
+            stringResource(R.string.reading_values, systolic, diastolic) to
+                stringResource(R.string.reading_values_description, systolic, diastolic)
+        systolic != null ->
+            stringResource(R.string.reading_systolic_only, systolic) to
+                stringResource(R.string.reading_systolic_only_description, systolic)
+        diastolic != null ->
+            stringResource(R.string.reading_diastolic_only, diastolic) to
+                stringResource(R.string.reading_diastolic_only_description, diastolic)
+        else -> null to null
+    }
+    if (text != null && description != null) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.semantics { contentDescription = description },
+        )
+    }
+    if (!item.hasValues) {
+        Text(
+            text = stringResource(R.string.values_not_entered),
+            style = if (text == null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+
+/** Camera icon plus the word "Photo", so the photo is not shown by an icon alone. */
+@Composable
+private fun PhotoLabel() {
+    val description = stringResource(R.string.reading_has_photo_description)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = description },
+    ) {
+        Icon(
+            Icons.Outlined.PhotoCamera,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = stringResource(R.string.photo_label),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -313,6 +370,8 @@ private fun HistoryScreenPreview() {
         HistoryScreen(
             state = HistoryState(
                 items = listOf(
+                    previewItem(5, "Nov 30, 2026, 9:10 PM", null, null, null, null, hasPhoto = true),
+                    previewItem(4, "Nov 30, 2026, 7:30 AM", 131, null, null, null, hasPhoto = true),
                     previewItem(3, "Nov 28, 2026, 7:42 AM", 118, 76, 64, BpCategory.Optimal),
                     previewItem(2, "Nov 27, 2026, 9:05 PM", 142, 88, 72, BpCategory.IsolatedSystolic(1)),
                     previewItem(1, "Nov 27, 2026, 7:30 AM", 128, 82, null, BpCategory.Normal),
@@ -332,5 +391,12 @@ private fun HistoryScreenEmptyPreview() {
     }
 }
 
-private fun previewItem(id: Long, date: String, s: Int, d: Int, pulse: Int?, category: BpCategory) =
-    HistoryItemUi(id, date, UiText.DynamicString(date), s, d, pulse, category, recordedInOtherZone = false)
+private fun previewItem(
+    id: Long,
+    date: String,
+    s: Int?,
+    d: Int?,
+    pulse: Int?,
+    category: BpCategory?,
+    hasPhoto: Boolean = false,
+) = HistoryItemUi(id, date, UiText.DynamicString(date), s, d, pulse, category, recordedInOtherZone = false, hasPhoto = hasPhoto)

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.core.app.NotificationManagerCompat
 import androidx.room.withTransaction
 import dev.bplog.app.data.db.BpDatabase
+import dev.bplog.app.data.photo.FilePhotoStore
 import dev.bplog.app.domain.DataWiper
 import dev.bplog.app.domain.util.DataError
 import dev.bplog.app.domain.util.EmptyResult
@@ -15,7 +16,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 
 /**
  * Wipes everything the app keeps on this device (FR-010, data-model.md "Delete all data"):
- * both tables in one transaction, then posted notifications and export files. Extra cleanup
+ * both tables in one transaction, then posted notifications, export files and reading photos. Extra cleanup
  * registered with [addCleanup] runs first, while the data is still there (reminders cancel
  * their alarms, which needs their ids).
  */
@@ -44,6 +45,9 @@ class DeviceDataWiper(
         withContext(Dispatchers.IO) {
             NotificationManagerCompat.from(appContext).cancelAll()
             File(appContext.cacheDir, EXPORTS_DIR).deleteRecursively()
+            // Feature 002: reading photos and the camera's temporary capture (FR-019, SC-007).
+            FilePhotoStore.photosDir(appContext).deleteRecursively()
+            FilePhotoStore.cameraDir(appContext).deleteRecursively()
         }
         return Result.Success(Unit)
     }

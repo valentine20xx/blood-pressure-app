@@ -1,6 +1,7 @@
 package dev.bplog.app.domain
 
 import dev.bplog.app.domain.model.ExportRequest
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.domain.util.DataError
 import dev.bplog.app.domain.util.EmptyResult
@@ -30,4 +31,7 @@ interface ReadingLocalDataSource {
 
     /** Readings whose local date, in their own zone, falls in the request's range; oldest first. */
     suspend fun readingsForExport(request: ExportRequest): Result<List<Reading>, DataError.Local>
+
+    /** Every photo a stored reading uses (orphan sweep, specs/002-reading-photo research P9). */
+    suspend fun photoRefs(): Result<Set<PhotoRef>, DataError.Local>
 }

@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import dev.bplog.app.AppContainer
 import dev.bplog.app.BpLogApplication
 import dev.bplog.app.ui.about.AboutViewModel
+import dev.bplog.app.ui.camera.CapturePhotoViewModel
 import dev.bplog.app.ui.entry.EditReadingViewModel
 import dev.bplog.app.ui.export.ExportViewModel
 import dev.bplog.app.ui.history.HistoryViewModel
@@ -31,11 +32,14 @@ object AppViewModelFactory {
             val c = appContainer()
             val handle = createSavedStateHandle()
             val route = handle.toRoute<EditReadingRoute>()
-            EditReadingViewModel(handle, route.readingId, c.readingDataSource, c.clock, c.zone)
+            EditReadingViewModel(handle, route.readingId, c.readingDataSource, c.clock, c.zone, c.photoStore, c.appScope)
         }
         initializer {
             val c = appContainer()
             SummaryViewModel(c.readingDataSource, c.clock, c.zone)
+        }
+        initializer {
+            CapturePhotoViewModel(appContainer().photoStore)
         }
         initializer {
             AboutViewModel(appContainer().dataWiper)

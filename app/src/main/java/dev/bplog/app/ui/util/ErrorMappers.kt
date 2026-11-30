@@ -1,6 +1,7 @@
 package dev.bplog.app.ui.util
 
 import dev.bplog.app.R
+import dev.bplog.app.domain.PhotoError
 import dev.bplog.app.domain.ReadingError
 import dev.bplog.app.domain.ReminderError
 import dev.bplog.app.domain.model.ExportError
@@ -31,4 +32,12 @@ fun ExportError.toUiText(): UiText = when (this) {
 fun ReminderError.toUiText(): UiText = when (this) {
     ReminderError.InvalidTime -> UiText.StringResource(R.string.reminder_invalid_time)
     ReminderError.NoDaysSelected -> UiText.StringResource(R.string.reminder_no_days)
+}
+
+/** specs/002-reading-photo data-model.md "PhotoError". */
+fun PhotoError.toUiText(): UiText = when (this) {
+    PhotoError.Unreadable -> UiText.StringResource(R.string.photo_error_unreadable)
+    PhotoError.DiskFull -> UiText.StringResource(R.string.photo_error_disk_full)
+    PhotoError.CameraUnavailable -> UiText.StringResource(R.string.photo_error_camera_unavailable)
+    PhotoError.Unknown -> UiText.StringResource(R.string.photo_error_unknown)
 }

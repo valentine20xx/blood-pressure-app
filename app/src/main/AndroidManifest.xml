@@ -10,6 +10,14 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
 
+    <!-- Photo of the monitor display (feature 002, research P1). Asked for only when the user
+         first taps "Take photo"; choosing an existing image needs no permission. The app works
+         without a camera. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature
+        android:name="android.hardware.camera.any"
+        android:required="false" />
+
     <application
         android:name=".BpLogApplication"
         android:allowBackup="true"

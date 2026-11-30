@@ -18,12 +18,13 @@ object ReadingStats {
     }
 
     fun summarize(readings: List<Reading>, period: Period, now: Instant): ReadingSummary {
-        val selected = inPeriod(readings, period, now)
+        // Only readings with both values count (constitution II, specs/002-reading-photo P7).
+        val selected = inPeriod(readings, period, now).mapNotNull(::valuesOf)
         if (selected.isEmpty()) return ReadingSummary.EMPTY
 
         val pulses = selected.mapNotNull { it.pulse }
         val counts = selected
-            .groupingBy { EshClassifier.classify(it.systolic, it.diastolic) }
+            .groupingBy { it.category }
             .eachCount()
             .toSortedMap(categoryOrder)
 
@@ -38,6 +39,15 @@ object ReadingStats {
             maxDiastolic = selected.maxOf { it.diastolic },
             categoryCounts = LinkedHashMap(counts),
         )
+    }
+
+    /** A reading's values when it has both; null for photo readings without them. */
+    private data class Values(val systolic: Int, val diastolic: Int, val pulse: Int?, val category: BpCategory)
+
+    private fun valuesOf(r: Reading): Values? {
+        val systolic = r.systolic ?: return null
+        val diastolic = r.diastolic ?: return null
+        return Values(systolic, diastolic, r.pulse, EshClassifier.classify(systolic, diastolic))
     }
 
     /** Whole-number average, rounded half up. Values are positive, so integer math is exact. */

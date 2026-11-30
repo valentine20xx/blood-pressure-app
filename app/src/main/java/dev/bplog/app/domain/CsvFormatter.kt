@@ -28,12 +28,12 @@ object CsvFormatter {
     private fun row(r: Reading): String = listOf(
         r.measuredAt.atZone(r.zoneId).format(timestampFormat),
         r.zoneId.id,
-        r.systolic.toString(),
-        r.diastolic.toString(),
+        r.systolic?.toString().orEmpty(),
+        r.diastolic?.toString().orEmpty(),
         r.pulse?.toString().orEmpty(),
         r.arm?.name?.lowercase().orEmpty(),
         r.position?.name?.lowercase().orEmpty(),
-        EshClassifier.classify(r.systolic, r.diastolic).key,
+        r.category?.key.orEmpty(),
         formulaSafe(r.note.orEmpty()),
     ).joinToString(",") { escape(it) }
 

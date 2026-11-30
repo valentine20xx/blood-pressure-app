@@ -187,4 +187,25 @@
     <string name="error_disk_full">Couldn’t save. Your phone is out of storage.</string>
     <string name="error_not_found">This reading no longer exists.</string>
     <string name="error_unknown">Something went wrong while saving. Please try again.</string>
+    <!-- Feature 002: photo of the monitor display -->
+    <string name="photo_take">Take photo</string>
+    <string name="photo_retake">Retake</string>
+    <string name="photo_label">Photo</string>
+    <string name="photo_all_optional">With a photo, all fields are optional.</string>
+    <string name="photo_description">Photo of the monitor display, taken %1$s</string>
+    <string name="values_not_entered">Values not entered</string>
+    <string name="reading_systolic_only">%1$d/– mmHg</string>
+    <string name="reading_diastolic_only">–/%1$d mmHg</string>
+    <string name="reading_systolic_only_description">Systolic %1$d, diastolic not entered</string>
+    <string name="reading_diastolic_only_description">Systolic not entered, diastolic %1$d</string>
+    <string name="reading_has_photo_description">Has photo</string>
+    <string name="camera_hint">Fit the monitor’s display in the frame</string>
+    <string name="camera_shutter">Take photo</string>
+    <string name="camera_close">Close camera</string>
+    <string name="camera_permission_denied">Camera access is off. You can allow the camera in settings.</string>
+    <string name="action_open_settings">Open settings</string>
+    <string name="photo_error_unreadable">This file can’t be used as a photo.</string>
+    <string name="photo_error_disk_full">Not enough storage to save the photo.</string>
+    <string name="photo_error_camera_unavailable">The camera isn’t available.</string>
+    <string name="photo_error_unknown">The photo couldn’t be saved.</string>
 </resources>

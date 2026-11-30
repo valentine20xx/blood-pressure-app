@@ -46,6 +46,10 @@ interface ReadingDao {
     )
     suspend fun getBetween(fromMillis: Long, toMillis: Long): List<ReadingEntity>
 
+    /** File names of every stored photo (orphan sweep, 002 research P9). */
+    @Query("SELECT photoFileName FROM readings WHERE photoFileName IS NOT NULL")
+    suspend fun photoFileNames(): List<String>
+
     @Query("DELETE FROM readings")
     suspend fun deleteAll()
 }

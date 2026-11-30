@@ -2,6 +2,7 @@ package dev.bplog.app.fakes
 
 import dev.bplog.app.domain.ReadingLocalDataSource
 import dev.bplog.app.domain.model.ExportRequest
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.domain.util.DataError
 import dev.bplog.app.domain.util.EmptyResult
@@ -64,4 +65,7 @@ class FakeReadingLocalDataSource : ReadingLocalDataSource {
 
     override suspend fun readingsForExport(request: ExportRequest): Result<List<Reading>, DataError.Local> =
         Result.Success(all.filter(request::contains).sortedWith(compareBy<Reading> { it.measuredAt }.thenBy { it.id }))
+
+    override suspend fun photoRefs(): Result<Set<PhotoRef>, DataError.Local> =
+        Result.Success(all.mapNotNullTo(HashSet()) { it.photo })
 }

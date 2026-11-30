@@ -77,4 +77,28 @@ class ReadingDaoTest {
         dao.deleteAll()
         assertTrue(dao.observeAll().first().isEmpty())
     }
+
+    // Feature 002: data-model.md Reading.systolic, Reading.diastolic, Reading.photoFileName.
+
+    @Test
+    fun photoOnlyAndPartialReadingsRoundTrip() = runTest {
+        val name = "3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"
+        val photoOnly = dao.insert(entity(7_000).copy(systolic = null, diastolic = null, pulse = null, photoFileName = name))
+        val systolicOnly = dao.insert(entity(8_000).copy(diastolic = null, photoFileName = "0b2c3d4e-5f60-4718-9a2b-3c4d5e6f7a8b.jpg"))
+
+        val a = dao.getById(photoOnly)!!
+        assertEquals(null, a.systolic)
+        assertEquals(null, a.diastolic)
+        assertEquals(name, a.photoFileName)
+        assertEquals(120, dao.getById(systolicOnly)!!.systolic)
+        assertEquals(null, dao.getById(systolicOnly)!!.diastolic)
+    }
+
+    @Test
+    fun photoFileNamesListsOnlyReadingsWithPhotos() = runTest {
+        dao.insert(entity(1_000))
+        dao.insert(entity(2_000).copy(photoFileName = "3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"))
+
+        assertEquals(listOf("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"), dao.photoFileNames())
+    }
 }

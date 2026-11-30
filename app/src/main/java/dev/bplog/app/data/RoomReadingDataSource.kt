@@ -7,6 +7,7 @@ import dev.bplog.app.data.db.toReading
 import dev.bplog.app.data.db.toReadingEntity
 import dev.bplog.app.domain.ReadingLocalDataSource
 import dev.bplog.app.domain.model.ExportRequest
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.domain.util.DataError
 import dev.bplog.app.domain.util.EmptyResult
@@ -57,6 +58,9 @@ class RoomReadingDataSource(private val dao: ReadingDao) : ReadingLocalDataSourc
             is Result.Error -> result
         }
     }
+
+    override suspend fun photoRefs(): Result<Set<PhotoRef>, DataError.Local> =
+        safeDbCall { dao.photoFileNames().mapNotNullTo(HashSet()) { PhotoRef.parse(it) } }
 
     private fun <T> Result<T, DataError.Local>.toEmpty(): EmptyResult<DataError.Local> = when (this) {
         is Result.Success -> Result.Success(Unit)
