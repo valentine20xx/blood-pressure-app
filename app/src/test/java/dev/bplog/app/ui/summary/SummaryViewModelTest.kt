@@ -1,10 +1,13 @@
 package dev.bplog.app.ui.summary
 
+import dev.bplog.app.R
 import dev.bplog.app.domain.model.Period
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
 import dev.bplog.app.fakes.MainDispatcherRule
+import dev.bplog.app.ui.util.UiText
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
@@ -120,5 +123,47 @@ class SummaryViewModelTest {
         vm.onAction(SummaryAction.OnPeriodChange(Period.ALL_TIME))
         val chart = assertNotNull(vm.current().chart)
         assertEquals(clock.now.minus(Duration.ofDays(400)).toEpochMilli(), chart.startMillis)
+    }
+
+    // Feature 002 (contracts/ui-navigation.md "Summary"; research P7).
+
+    private suspend fun addPhotoOnly(ago: Duration) {
+        val at = clock.now.minus(ago)
+        repo.add(
+            Reading(
+                systolic = null, diastolic = null, pulse = null, measuredAt = at,
+                zoneId = ZoneId.of("Europe/Berlin"), arm = null, position = null, note = null,
+                createdAt = at, updatedAt = at, photo = PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"),
+            ),
+        )
+    }
+
+    @Test
+    fun readingsWithoutValuesAreLeftOutOfTheChartAndSaySo() = runTest {
+        add(120, 80, Duration.ofDays(1))
+        add(140, 90, Duration.ofDays(2))
+        addPhotoOnly(Duration.ofDays(3))
+
+        val s = viewModel().current()
+        assertEquals(130, s.summary.avgSystolic)
+        assertEquals(2, assertNotNull(s.chart).points.size)
+        assertEquals(UiText.PluralResource(R.plurals.readings_without_values, 1, listOf(1)), s.excludedMessage)
+    }
+
+    @Test
+    fun noMessageWhenNothingIsLeftOut() = runTest {
+        add(120, 80, Duration.ofDays(1))
+        assertNull(viewModel().current().excludedMessage)
+    }
+
+    @Test
+    fun onlyPhotoReadingsInThePeriodStillExplainWhy() = runTest {
+        addPhotoOnly(Duration.ofDays(1))
+        addPhotoOnly(Duration.ofDays(2))
+
+        val s = viewModel().current()
+        assertEquals(0, s.summary.count)
+        assertNull(s.chart)
+        assertEquals(UiText.PluralResource(R.plurals.readings_without_values, 2, listOf(2)), s.excludedMessage)
     }
 }

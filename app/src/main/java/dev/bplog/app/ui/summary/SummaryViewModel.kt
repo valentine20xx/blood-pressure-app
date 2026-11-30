@@ -80,6 +80,8 @@ data class SummaryState(
     val chart: TrendChartData? = null,
     /** What screen readers announce instead of the chart drawing. */
     val chartDescription: UiText? = null,
+    /** "n readings without values aren't included" when photo readings were left out (feature 002). */
+    val excludedMessage: UiText? = null,
     val isLoading: Boolean = true,
 )
 
@@ -121,6 +123,9 @@ class SummaryViewModel(
             summary = summary,
             chart = chart,
             chartDescription = chart?.let { chartDescription(period, summary) },
+            excludedMessage = summary.excludedCount.takeIf { it > 0 }?.let {
+                UiText.PluralResource(R.plurals.readings_without_values, it, listOf(it))
+            },
             isLoading = false,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SummaryState())

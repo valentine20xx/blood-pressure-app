@@ -19,8 +19,10 @@ object ReadingStats {
 
     fun summarize(readings: List<Reading>, period: Period, now: Instant): ReadingSummary {
         // Only readings with both values count (constitution II, specs/002-reading-photo P7).
-        val selected = inPeriod(readings, period, now).mapNotNull(::valuesOf)
-        if (selected.isEmpty()) return ReadingSummary.EMPTY
+        val inPeriod = inPeriod(readings, period, now)
+        val selected = inPeriod.mapNotNull(::valuesOf)
+        val excluded = inPeriod.size - selected.size
+        if (selected.isEmpty()) return ReadingSummary.EMPTY.copy(excludedCount = excluded)
 
         val pulses = selected.mapNotNull { it.pulse }
         val counts = selected
@@ -38,6 +40,7 @@ object ReadingStats {
             minDiastolic = selected.minOf { it.diastolic },
             maxDiastolic = selected.maxOf { it.diastolic },
             categoryCounts = LinkedHashMap(counts),
+            excludedCount = excluded,
         )
     }
 

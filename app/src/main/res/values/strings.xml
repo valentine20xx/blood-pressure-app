@@ -103,6 +103,7 @@
     <string name="period_desc_90_days">the last 90 days</string>
     <string name="period_desc_all">all time</string>
     <string name="summary_no_readings">No readings in this period.</string>
+    <string name="summary_no_values">No readings with values in this period.</string>
     <string name="summary_average">Average</string>
     <string name="summary_ranges">Systolic %1$d–%2$d · diastolic %3$d–%4$d mmHg</string>
     <string name="summary_trend_heading">Trend</string>
@@ -112,6 +113,10 @@
     <string name="chart_legend_diastolic">Diastolic</string>
     <string name="chart_legend_reference">ESH thresholds 140/90</string>
     <string name="chart_description">Trend chart for %1$s: %2$s. Average %3$d/%4$d mmHg. Systolic from %5$d to %6$d, diastolic from %7$d to %8$d.</string>
+    <plurals name="readings_without_values">
+        <item quantity="one">%d reading without values isn’t included</item>
+        <item quantity="other">%d readings without values aren’t included</item>
+    </plurals>
     <plurals name="readings_count">
         <item quantity="one">%d reading</item>
         <item quantity="other">%d readings</item>

@@ -1,5 +1,9 @@
 # Contract: CSV Export Format
 
+> **Superseded by version 3** in
+> [specs/002-reading-photo/contracts/csv-export.md](../../002-reading-photo/contracts/csv-export.md)
+> (photo readings: empty value cells and a `has_photo` column). This file records version 2.
+
 **Version**: 2 | **Requirements**: FR-016, FR-017 | **Research**: R14
 
 This is the one format the app promises to users and their clinicians. Changing it needs a
