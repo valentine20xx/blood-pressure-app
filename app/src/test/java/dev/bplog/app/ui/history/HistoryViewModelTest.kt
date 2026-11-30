@@ -3,6 +3,7 @@ package dev.bplog.app.ui.history
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
+import dev.bplog.app.fakes.FakePhotoStore
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
 import dev.bplog.app.fakes.MainDispatcherRule
@@ -35,7 +36,9 @@ class HistoryViewModelTest {
         )
     }
 
-    private fun viewModel() = HistoryViewModel(dataSource, clock.zoneProvider)
+    private val photoStore = FakePhotoStore()
+
+    private fun viewModel() = HistoryViewModel(dataSource, clock.zoneProvider, photoStore)
 
     /** Subscribes so the WhileSubscribed state starts, then returns the current value. */
     private suspend fun HistoryViewModel.current(): HistoryState = state.first { !it.isLoading }
@@ -83,7 +86,7 @@ class HistoryViewModelTest {
         vm.onAction(HistoryAction.OnDeleteClick(r.id))
         vm.onAction(HistoryAction.OnDeleteConfirm)
 
-        assertEquals(HistoryEvent.ReadingDeleted, vm.events.first())
+        assertEquals(HistoryEvent.ReadingDeleted(r.id), vm.events.first())
         assertTrue(dataSource.all.isEmpty())
         assertTrue(vm.current().isEmpty)
         assertNull(vm.current().confirmDeleteId)
@@ -96,7 +99,7 @@ class HistoryViewModelTest {
 
         vm.onAction(HistoryAction.DeleteReading(original.id))
         vm.events.first()
-        vm.onAction(HistoryAction.OnUndoClick)
+        vm.onAction(HistoryAction.OnUndoClick(original.id))
 
         assertEquals(listOf(original), dataSource.all)
     }
@@ -108,8 +111,8 @@ class HistoryViewModelTest {
 
         vm.onAction(HistoryAction.DeleteReading(r.id))
         vm.events.first()
-        vm.onAction(HistoryAction.OnUndoTimeout)
-        vm.onAction(HistoryAction.OnUndoClick)
+        vm.onAction(HistoryAction.OnUndoTimeout(r.id))
+        vm.onAction(HistoryAction.OnUndoClick(r.id))
 
         assertTrue(dataSource.all.isEmpty())
     }
@@ -121,8 +124,8 @@ class HistoryViewModelTest {
 
         vm.onAction(HistoryAction.DeleteReading(r.id))
         vm.events.first()
-        vm.onAction(HistoryAction.OnUndoClick)
-        vm.onAction(HistoryAction.OnUndoClick) // would throw in the fake if it restored the same id twice
+        vm.onAction(HistoryAction.OnUndoClick(r.id))
+        vm.onAction(HistoryAction.OnUndoClick(r.id)) // would throw in the fake if it restored the same id twice
 
         assertEquals(1, dataSource.all.size)
     }
@@ -168,5 +171,58 @@ class HistoryViewModelTest {
         assertNull(photoOnly.category)
         assertFalse(photoOnly.hasValues)
         assertTrue(photoOnly.hasPhoto)
+    }
+
+    // Feature 002 US3: the photo file of a deleted reading (FR-019, research P9).
+
+    @Test
+    fun deletingAPhotoReadingKeepsTheFileWhileUndoIsOffered() = runTest {
+        val photo = photoStore.newRef()
+        val r = dataSource.seed(reading(minutesAgo = 10).copy(photo = photo))
+        val vm = viewModel()
+
+        vm.onAction(HistoryAction.DeleteReading(r.id))
+        vm.events.first()
+
+        assertTrue(photoStore.deleted.isEmpty())
+        vm.onAction(HistoryAction.OnUndoClick(r.id))
+        assertEquals(photo, dataSource.all.single().photo)
+        vm.onAction(HistoryAction.OnUndoTimeout(r.id)) // undone already: nothing to delete
+        assertTrue(photoStore.deleted.isEmpty())
+    }
+
+    @Test
+    fun theFileIsDeletedOnceWhenTheUndoWindowEnds() = runTest {
+        val photo = photoStore.newRef()
+        val r = dataSource.seed(reading(minutesAgo = 10).copy(photo = photo))
+        val vm = viewModel()
+
+        vm.onAction(HistoryAction.DeleteReading(r.id))
+        vm.events.first()
+        vm.onAction(HistoryAction.OnUndoTimeout(r.id))
+        vm.onAction(HistoryAction.OnUndoTimeout(r.id))
+
+        assertEquals(listOf(photo), photoStore.deleted)
+        vm.onAction(HistoryAction.OnUndoClick(r.id))
+        assertTrue(dataSource.all.isEmpty())
+    }
+
+    @Test
+    fun overlappingDeletesEachKeepTheirOwnUndo() = runTest {
+        val firstPhoto = photoStore.newRef()
+        val first = dataSource.seed(reading(minutesAgo = 20).copy(photo = firstPhoto))
+        val second = dataSource.seed(reading(minutesAgo = 10, systolic = 131))
+        val vm = viewModel()
+
+        vm.onAction(HistoryAction.DeleteReading(first.id))
+        vm.events.first()
+        vm.onAction(HistoryAction.DeleteReading(second.id))
+        vm.events.first()
+
+        vm.onAction(HistoryAction.OnUndoTimeout(first.id))
+        vm.onAction(HistoryAction.OnUndoClick(second.id))
+
+        assertEquals(listOf(firstPhoto), photoStore.deleted)
+        assertEquals(listOf(second), dataSource.all)
     }
 }

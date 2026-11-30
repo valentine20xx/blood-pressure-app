@@ -4,6 +4,7 @@ import androidx.compose.runtime.Stable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dev.bplog.app.R
+import dev.bplog.app.domain.PhotoStore
 import dev.bplog.app.domain.ReadingLocalDataSource
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.Reading
@@ -64,8 +65,10 @@ sealed interface HistoryAction {
 
     /** Delete without asking (already confirmed on the edit screen). */
     data class DeleteReading(val id: Long) : HistoryAction
-    data object OnUndoClick : HistoryAction
-    data object OnUndoTimeout : HistoryAction
+    data class OnUndoClick(val id: Long) : HistoryAction
+
+    /** The "Undo" snackbar for reading [id] ended without Undo. */
+    data class OnUndoTimeout(val id: Long) : HistoryAction
     data object OnMenuClick : HistoryAction
     data object OnMenuDismiss : HistoryAction
     data object OnAboutClick : HistoryAction
@@ -76,8 +79,8 @@ sealed interface HistoryAction {
 }
 
 sealed interface HistoryEvent {
-    /** A reading was deleted; offer "Undo" until [HistoryAction.OnUndoTimeout]. */
-    data object ReadingDeleted : HistoryEvent
+    /** Reading [id] was deleted; offer "Undo" until [HistoryAction.OnUndoTimeout]. */
+    data class ReadingDeleted(val id: Long) : HistoryEvent
 }
 
 /**
@@ -86,10 +89,15 @@ sealed interface HistoryEvent {
  * Deleting removes the row straight away and keeps the removed reading in memory; undo puts the
  * same reading back with the same id (research R11). Nothing is pending in the database, so a
  * killed app never leaves a half-deleted reading.
+ *
+ * Feature 002: a deleted reading's photo file stays while Undo is offered and is deleted when
+ * the Undo window ends (research P9). Each delete keeps its own Undo, so overlapping deletes
+ * can't restore or delete the wrong reading.
  */
 class HistoryViewModel(
     private val dataSource: ReadingLocalDataSource,
     private val zone: () -> ZoneId,
+    private val photoStore: PhotoStore,
 ) : ViewModel() {
 
     private val dialogs = MutableStateFlow(HistoryState(isLoading = false))
@@ -103,7 +111,8 @@ class HistoryViewModel(
     private val _events = Channel<HistoryEvent>(Channel.BUFFERED)
     val events: Flow<HistoryEvent> = _events.receiveAsFlow()
 
-    private var lastDeleted: Reading? = null
+    /** Deleted readings that can still be undone, by id. */
+    private val undoable = mutableMapOf<Long, Reading>()
 
     fun onAction(action: HistoryAction) {
         when (action) {
@@ -115,8 +124,11 @@ class HistoryViewModel(
                 delete(id)
             }
             is HistoryAction.DeleteReading -> delete(action.id)
-            HistoryAction.OnUndoClick -> undoDelete()
-            HistoryAction.OnUndoTimeout -> lastDeleted = null
+            is HistoryAction.OnUndoClick -> undoDelete(action.id)
+            is HistoryAction.OnUndoTimeout -> {
+                val gone = undoable.remove(action.id) ?: return
+                gone.photo?.let { viewModelScope.launch { photoStore.delete(it) } }
+            }
             HistoryAction.OnMenuClick -> dialogs.update { it.copy(isMenuOpen = true) }
             HistoryAction.OnMenuDismiss, HistoryAction.OnAboutClick, HistoryAction.OnExportClick, is HistoryAction.OnDebugItemClick -> dialogs.update { it.copy(isMenuOpen = false) }
             HistoryAction.OnAddClick, is HistoryAction.OnReadingClick -> Unit
@@ -127,15 +139,14 @@ class HistoryViewModel(
         viewModelScope.launch {
             val reading = (dataSource.get(id) as? Result.Success)?.data ?: return@launch
             if (dataSource.delete(reading) is Result.Success) {
-                lastDeleted = reading
-                _events.send(HistoryEvent.ReadingDeleted)
+                undoable[reading.id] = reading
+                _events.send(HistoryEvent.ReadingDeleted(reading.id))
             }
         }
     }
 
-    private fun undoDelete() {
-        val reading = lastDeleted ?: return
-        lastDeleted = null
+    private fun undoDelete(id: Long) {
+        val reading = undoable.remove(id) ?: return
         viewModelScope.launch { dataSource.restore(reading) }
     }
 

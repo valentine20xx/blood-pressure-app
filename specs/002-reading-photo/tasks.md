@@ -199,16 +199,16 @@ one file or no file is left (spec US3).
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T051 [P] [US3] Write `app/src/test/java/dev/bplog/app/domain/MeasuredAtDefaultsTest.kt`: every `fromImage` case in contracts/domain-api.md (P8)
-- [ ] T052 [P] [US3] Extend `EditReadingViewModelPhotoTest.kt`:
+- [X] T051 [P] [US3] Write `app/src/test/java/dev/bplog/app/domain/MeasuredAtDefaultsTest.kt`: every `fromImage` case in contracts/domain-api.md (P8)
+- [X] T052 [P] [US3] Extend `EditReadingViewModelPhotoTest.kt`:
   - Choosing an image for a new reading sets `measuredAt` from its EXIF and emits "Time set from the photo", unless the user picked a time first.
   - Choosing an image while editing never changes the time.
   - Replacing a photo while editing deletes the old file only after a successful save; cancelling keeps the old one and deletes the draft.
   - **Remove photo** is blocked with the FR-008 message when `canRemovePhoto` is false.
   - Removing the photo and saving deletes the file.
   - An import error shows the `PhotoError` message.
-- [ ] T053 [P] [US3] Extend `app/src/test/java/dev/bplog/app/ui/history/HistoryViewModelTest.kt`: deleting a photo reading doesn't delete the file; Undo restores the same `photo`; the undo window ending (`OnUndoExpired`) deletes the file exactly once (FR-019, P9)
-- [ ] T054 [US3] Write `app/src/androidTest/java/dev/bplog/app/ui/PhotoManageFlowTest.kt` with espresso-intents stubbing `MediaStore.ACTION_PICK_IMAGES` (and `ACTION_OPEN_DOCUMENT` below API 30) to return a T011 image URI with DateTimeOriginal yesterday 08:15:
+- [X] T053 [P] [US3] Extend `app/src/test/java/dev/bplog/app/ui/history/HistoryViewModelTest.kt`: deleting a photo reading doesn't delete the file; Undo restores the same `photo`; the undo window ending (`OnUndoExpired`) deletes the file exactly once (FR-019, P9)
+- [X] T054 [US3] Write `app/src/androidTest/java/dev/bplog/app/ui/PhotoManageFlowTest.kt` with espresso-intents stubbing `MediaStore.ACTION_PICK_IMAGES` (and `ACTION_OPEN_DOCUMENT` below API 30) to return a T011 image URI with DateTimeOriginal yesterday 08:15:
   - A new reading → **Choose image** → the time shows 08:15 → Save.
   - Edit a typed reading → **Choose image** → Save keeps its values.
   - **Remove photo** on a photo-only reading shows the blocking message.
@@ -216,20 +216,20 @@ one file or no file is left (spec US3).
 
 ### Implementation for User Story 3
 
-- [ ] T055 [P] [US3] Create `app/src/main/java/dev/bplog/app/domain/MeasuredAtDefaults.kt` per contracts/domain-api.md and P8
-- [ ] T056 [P] [US3] Add US3 strings ("Choose image", "Remove photo", "Enter systolic and diastolic before removing the photo", "Time set from the photo") to `app/src/main/res/values/strings.xml`
-- [ ] T057 [US3] Extend `EditReadingViewModel.kt`:
+- [X] T055 [P] [US3] Create `app/src/main/java/dev/bplog/app/domain/MeasuredAtDefaults.kt` per contracts/domain-api.md and P8
+- [X] T056 [P] [US3] Add US3 strings ("Choose image", "Remove photo", "Enter systolic and diastolic before removing the photo", "Time set from the photo") to `app/src/main/res/values/strings.xml`
+- [X] T057 [US3] Extend `EditReadingViewModel.kt`:
   - `OnImagePicked(uri)` → `PhotoStore.import`. For a new reading whose time the user hasn't changed (a `timeChangedByUser` flag saved in `SavedStateHandle`), apply `MeasuredAtDefaults.fromImage` and send `ShowMessage("Time set from the photo")`.
   - `OnRemovePhotoClick` is guarded by `ReadingValidator.canRemovePhoto`.
   - After a successful save, delete a replaced or removed `originalPhoto`.
   - Follows data-model.md "Lifecycle (additions)".
-- [ ] T058 [US3] Extend `EditReadingScreen.kt`:
+- [X] T058 [US3] Extend `EditReadingScreen.kt`:
   - A **Choose image** button using `rememberLauncherForActivityResult(PickVisualMedia())` with `ImageOnly`, also shown when there is no camera.
   - A **Remove photo** button in the photo state.
   - The import progress indicator, with Save disabled while it runs.
   - The snackbar for messages.
-- [ ] T059 [US3] Change `app/src/main/java/dev/bplog/app/ui/history/HistoryViewModel.kt` and `HistoryScreen.kt` so the undo snackbar's dismissal without Undo sends `OnUndoExpired(readingId)`, which deletes the deleted reading's photo through `PhotoStore` (P9). This also covers deletes requested from the edit screen
-- [ ] T060 [US3] Run the US3 tests (T051–T054) and quickstart.md "US3" by hand, including `run-as … ls files/photos` after replace, remove and delete
+- [X] T059 [US3] Change `app/src/main/java/dev/bplog/app/ui/history/HistoryViewModel.kt` and `HistoryScreen.kt` so the undo snackbar's dismissal without Undo sends `OnUndoExpired(readingId)`, which deletes the deleted reading's photo through `PhotoStore` (P9). This also covers deletes requested from the edit screen
+- [X] T060 [US3] Run the US3 tests (T051–T054) and quickstart.md "US3" by hand, including `run-as … ls files/photos` after replace, remove and delete
 
 **Checkpoint**: US1–US3 work. Every photo path leaves exactly the files that stored readings
 reference.
@@ -342,6 +342,39 @@ has one row per reading, with empty value cells and a `has_photo` column (contra
 - **Known behaviour, unchanged from 001**: opening a stored reading focuses **Systolic**,
   because the reading loads after the first frame. For filling in values from a photo this is
   convenient.
+
+## Implementation Notes (US3, 2026-11-30)
+
+- **Test results**: 192 unit tests and 83 instrumented tests. All pass, but
+  `PerformanceTest` failed once inside the full run: Summary took 2,755 ms while the machine's
+  load average was about 8. Run on its own it passed twice (Summary 601 and 655 ms, History
+  651 and 571 ms), so this is emulator load, not a slowdown. Lint: 0 errors.
+- **Undo is now per reading**:
+  - `HistoryEvent.ReadingDeleted(id)`, `HistoryAction.OnUndoClick(id)` and `OnUndoTimeout(id)`
+    replace the single "last deleted" slot.
+  - Before, a second delete while the first Undo snackbar was still queued made the first
+    snackbar's timeout clear the second delete's Undo. With photos, that would also have
+    deleted the wrong file.
+  - `overlappingDeletesEachKeepTheirOwnUndo` covers this.
+- **Form**:
+  - The `timeChangedByUser` flag is saved in `SavedStateHandle`.
+  - A chosen image's EXIF time is applied only to a new reading whose time the user hasn't
+    picked, with the snackbar "Time set from the photo".
+  - Save is disabled while an image is being stored.
+  - **Remove photo** deletes a draft at once; a stored photo is deleted only after saving.
+- **Picker test**: espresso-intents answers `MediaStore.ACTION_PICK_IMAGES`, the AndroidX
+  backport action and `ACTION_OPEN_DOCUMENT` with a generated image dated yesterday at 08:15.
+- **Manual check** (T060, quickstart "US3"):
+  - Pushed a generated monitor photo (EXIF: model, capture date yesterday at 07:40, GPS) into
+    the emulator gallery.
+  - **Choose image** opened the system Photo Picker with no permission prompt. This picker
+    version asks for **Done** even for one image.
+  - The form showed the photo, the time changed to yesterday 7:40 AM, and "Time set from the
+    photo" appeared. **Remove photo** was offered.
+  - Saved. The stored copy had 0 EXIF tags (the source had 3: model, date, GPS), and the
+    gallery still held only the pushed image.
+  - `CAMERA` stayed not granted and was never asked for.
+  - Afterwards the test image was removed from the emulator gallery and the app data cleared.
 
 ## Dependencies & Execution Order
 
