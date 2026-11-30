@@ -76,4 +76,16 @@ class SummaryFlowTest {
 
         summary.open().selectPeriod("7 days").waitForText("No readings in this period")
     }
+
+    /** Feature 002 US4: readings without values are left out, and the summary says so. */
+    @Test
+    fun readingsWithoutValuesAreLeftOutAndCounted() {
+        seedDaysAgo(120, 80, 1)
+        seedDaysAgo(140, 90, 2)
+        data.seedWithPhoto(ago = 3 * 24 + 1, unit = HOURS)
+
+        summary.open().selectPeriod("7 days").waitForText("130/85 mmHg")
+            .assertShown("Based on 2 readings")
+            .waitForText("1 reading without values isn’t included")
+    }
 }

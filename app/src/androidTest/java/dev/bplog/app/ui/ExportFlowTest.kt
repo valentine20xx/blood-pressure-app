@@ -76,6 +76,25 @@ class ExportFlowTest {
         assertTrue(lines[2].contains(",128,82,"))
     }
 
+    /** Feature 002, CSV contract v3: photo readings get a row with empty values and has_photo. */
+    @Test
+    fun photoReadingsAreExportedWithEmptyValuesAndHasPhoto() {
+        data.seed(128, 82, ago = 24 * 2, unit = HOURS)
+        data.seedWithPhoto(ago = 24, unit = HOURS)
+
+        export.openFromHistoryMenu().waitForText("2 readings").tapSave().waitForText("Export saved")
+
+        val text = savedFile.readText(Charsets.UTF_8)
+        val lines = text.removePrefix("\uFEFF").trimEnd().split("\r\n")
+        assertEquals(
+            "measured_at,time_zone,systolic_mmhg,diastolic_mmhg,pulse_bpm,arm,position,category,note,has_photo",
+            lines[0],
+        )
+        assertTrue(lines[1].endsWith(",128,82,,,,normal,,no"), lines[1])
+        assertTrue(lines[2].endsWith(",,,,,,,,yes"), lines[2])
+        assertTrue(!text.contains(".jpg"), "photos and file names are never exported")
+    }
+
     @Test
     fun shareOpensTheSystemChooserWithACsvFile() {
         data.seed(128, 82, ago = 24, unit = HOURS)

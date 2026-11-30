@@ -98,11 +98,14 @@ fun SummaryScreen(state: SummaryState, onAction: (SummaryAction) -> Unit) {
             if (state.isLoading) return@Column
             val summary = state.summary
             if (summary.count == 0) {
-                Text(stringResource(R.string.summary_no_readings), style = MaterialTheme.typography.bodyLarge)
+                val empty = if (summary.excludedCount > 0) R.string.summary_no_values else R.string.summary_no_readings
+                Text(stringResource(empty), style = MaterialTheme.typography.bodyLarge)
+                ExcludedLine(state)
                 return@Column
             }
 
             AveragesCard(summary)
+            ExcludedLine(state)
 
             Heading(stringResource(R.string.summary_trend_heading))
             val chart = state.chart
@@ -169,6 +172,18 @@ private fun AveragesCard(summary: ReadingSummary) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+/** Says how many readings without values were left out (constitution II, FR-014). */
+@Composable
+private fun ExcludedLine(state: SummaryState) {
+    state.excludedMessage?.let {
+        Text(
+            text = it.asString(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

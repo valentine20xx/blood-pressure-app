@@ -13,6 +13,12 @@ data class ReadingSummary(
     val maxDiastolic: Int?,
     /** Readings per category, ordered from lowest to highest severity. */
     val categoryCounts: Map<BpCategory, Int>,
+    /**
+     * Readings in the period left out because they lack systolic or diastolic (photo readings,
+     * specs/002-reading-photo data-model.md "ReadingSummary"). [count] and everything above cover
+     * complete readings only.
+     */
+    val excludedCount: Int = 0,
 ) {
     val enoughForTrend: Boolean get() = count >= 2
 

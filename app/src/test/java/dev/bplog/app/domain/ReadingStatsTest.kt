@@ -2,7 +2,9 @@ package dev.bplog.app.domain
 
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.Period
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.Reading
+import dev.bplog.app.domain.model.ReadingSummary
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
@@ -137,4 +139,53 @@ class ReadingStatsTest {
         val older = reading(130, 85, ago = Duration.ofDays(2))
         assertEquals(listOf(older, newer), ReadingStats.inPeriod(listOf(newer, older), Period.LAST_7_DAYS, now))
     }
+
+    // Feature 002: only complete readings count (data-model.md ReadingSummary.count,
+    // ReadingSummary.excludedCount; research P7).
+
+    private fun incomplete(systolic: Int? = null, pulse: Int? = null, ago: Duration = Duration.ofHours(1)) =
+        reading(120, 80, pulse, ago).copy(systolic = systolic, diastolic = null, photo = PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg"))
+
+    @Test
+    fun photoOnlyReadingsAreLeftOutAndCounted() {
+        val s = summarize(listOf(reading(120, 80), reading(140, 90), incomplete()))
+        assertEquals(2, s.count)
+        assertEquals(130, s.avgSystolic)
+        assertEquals(85, s.avgDiastolic)
+        assertEquals(1, s.excludedCount)
+        assertEquals(2, s.categoryCounts.values.sum())
+    }
+
+    @Test
+    fun onlyIncompleteReadingsGiveNoAveragesButAnExcludedCount() {
+        val s = summarize(listOf(incomplete(), incomplete(systolic = 131)))
+        assertEquals(0, s.count)
+        assertNull(s.avgSystolic)
+        assertNull(s.avgDiastolic)
+        assertEquals(2, s.excludedCount)
+        assertTrue(s.categoryCounts.isEmpty())
+        assertFalse(s.enoughForTrend)
+    }
+
+    @Test
+    fun incompleteReadingsDontCountTowardsATrend() {
+        val s = summarize(listOf(reading(120, 80), incomplete(), incomplete()))
+        assertEquals(1, s.count)
+        assertFalse(s.enoughForTrend)
+    }
+
+    @Test
+    fun pulseOfAnIncompleteReadingIsIgnored() {
+        val s = summarize(listOf(reading(120, 80, pulse = 60), incomplete(pulse = 100)))
+        assertEquals(60, s.avgPulse)
+    }
+
+    @Test
+    fun excludedCountOnlyCoversThePeriod() {
+        val s = summarize(listOf(reading(120, 80), incomplete(), incomplete(ago = Duration.ofDays(20))))
+        assertEquals(1, s.excludedCount)
+    }
+
+    @Test
+    fun emptySummaryExcludesNothing() = assertEquals(0, ReadingSummary.EMPTY.excludedCount)
 }

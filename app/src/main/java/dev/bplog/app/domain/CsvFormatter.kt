@@ -4,13 +4,17 @@ import dev.bplog.app.domain.model.Reading
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
-/** Builds the export file exactly as specified in contracts/csv-export.md (version 2). */
+/**
+ * Builds the export file exactly as specified in specs/002-reading-photo/contracts/csv-export.md
+ * (version 3): empty value and category cells for readings without values, and a last column
+ * `has_photo`.
+ */
 object CsvFormatter {
 
     private const val BOM = "\uFEFF"
     private const val CRLF = "\r\n"
     private const val HEADER =
-        "measured_at,time_zone,systolic_mmhg,diastolic_mmhg,pulse_bpm,arm,position,category,note"
+        "measured_at,time_zone,systolic_mmhg,diastolic_mmhg,pulse_bpm,arm,position,category,note,has_photo"
 
     /** Seconds precision with a numeric offset; `xxx` writes +00:00 rather than Z for UTC. */
     private val timestampFormat = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssxxx")
@@ -35,6 +39,8 @@ object CsvFormatter {
         r.position?.name?.lowercase().orEmpty(),
         r.category?.key.orEmpty(),
         formulaSafe(r.note.orEmpty()),
+        // Only whether there is a photo; the photo itself never leaves the device (FR-015a).
+        if (r.photo != null) "yes" else "no",
     ).joinToString(",") { escape(it) }
 
     /**
