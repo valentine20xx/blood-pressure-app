@@ -26,7 +26,7 @@ object AppViewModelFactory {
     val Default = viewModelFactory {
         initializer {
             val c = appContainer()
-            HistoryViewModel(c.readingDataSource, c.zone)
+            HistoryViewModel(c.readingDataSource, c.zone, c.photoStore)
         }
         initializer {
             val c = appContainer()

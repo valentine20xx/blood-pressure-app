@@ -198,6 +198,10 @@
     <string name="photo_zoom_out">Zoom out</string>
     <string name="photo_close">Close photo</string>
     <string name="photo_zoom_state">Zoom %1$s×</string>
+    <string name="photo_choose">Choose image</string>
+    <string name="photo_remove">Remove photo</string>
+    <string name="photo_remove_blocked">Enter systolic and diastolic before removing the photo</string>
+    <string name="photo_time_set">Time set from the photo</string>
     <string name="values_not_entered">Values not entered</string>
     <string name="reading_systolic_only">%1$d/– mmHg</string>
     <string name="reading_diastolic_only">–/%1$d mmHg</string>

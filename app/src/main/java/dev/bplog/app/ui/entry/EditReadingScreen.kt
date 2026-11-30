@@ -10,7 +10,14 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.icons.outlined.HideImage
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.ContextCompat
@@ -115,6 +122,11 @@ fun EditReadingRoot(
         if (granted) onTakePhoto() else viewModel.onAction(EditReadingAction.OnCameraPermissionDenied)
     }
 
+    // Photo Picker: one image, no media permission (research P2).
+    val imagePicker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) viewModel.onAction(EditReadingAction.OnImagePicked(uri.toString()))
+    }
+
     LaunchedEffect(capturedPhoto) {
         if (capturedPhoto != null) {
             PhotoRef.parse(capturedPhoto)?.let { viewModel.onAction(EditReadingAction.OnPhotoCaptured(it)) }
@@ -128,6 +140,9 @@ fun EditReadingRoot(
             EditReadingEvent.NotFound -> onBack()
             is EditReadingEvent.DeleteRequested -> onDeleteRequested(event.readingId)
             is EditReadingEvent.ShowError -> scope.launch {
+                snackbarHostState.showSnackbar(event.message.asString(context))
+            }
+            is EditReadingEvent.ShowMessage -> scope.launch {
                 snackbarHostState.showSnackbar(event.message.asString(context))
             }
         }
@@ -145,6 +160,10 @@ fun EditReadingRoot(
                     val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
                         PackageManager.PERMISSION_GRANTED
                     if (granted) onTakePhoto() else cameraPermission.launch(Manifest.permission.CAMERA)
+                }
+                EditReadingAction.OnChooseImageClick -> {
+                    keyboard?.hide()
+                    imagePicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 }
                 EditReadingAction.OnOpenSettingsClick -> context.startActivity(
                     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null)),
@@ -198,7 +217,7 @@ fun EditReadingScreen(
                     }
                     TextButton(
                         onClick = { onAction(EditReadingAction.OnSaveClick) },
-                        enabled = !state.isSaving,
+                        enabled = !state.isSaving && !state.isImportingPhoto,
                         modifier = Modifier.testTag(TestTags.SAVE),
                     ) { Text(stringResource(R.string.action_save)) }
                 },
@@ -346,6 +365,7 @@ fun EditReadingScreen(
  * is optional.
  */
 @Composable
+@OptIn(ExperimentalLayoutApi::class)
 private fun PhotoSection(state: EditReadingState, hasCamera: Boolean, onAction: (EditReadingAction) -> Unit) {
     val photo = state.photo
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -376,18 +396,52 @@ private fun PhotoSection(state: EditReadingState, hasCamera: Boolean, onAction: 
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        if (hasCamera) {
+        if (state.isImportingPhoto) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(MaterialTheme.shapes.medium)
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
+            ) { CircularProgressIndicator() }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (hasCamera) {
+                OutlinedButton(
+                    onClick = { onAction(EditReadingAction.OnTakePhotoClick) },
+                    enabled = !state.isImportingPhoto,
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(TestTags.TAKE_PHOTO),
+                ) {
+                    Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
+                    Text(
+                        stringResource(if (photo == null) R.string.photo_take else R.string.photo_retake),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
             OutlinedButton(
-                onClick = { onAction(EditReadingAction.OnTakePhotoClick) },
+                onClick = { onAction(EditReadingAction.OnChooseImageClick) },
+                enabled = !state.isImportingPhoto,
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .testTag(TestTags.TAKE_PHOTO),
+                    .testTag(TestTags.CHOOSE_IMAGE),
             ) {
-                Icon(Icons.Outlined.PhotoCamera, contentDescription = null)
-                Text(
-                    stringResource(if (photo == null) R.string.photo_take else R.string.photo_retake),
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+                Icon(Icons.Outlined.Image, contentDescription = null)
+                Text(stringResource(R.string.photo_choose), modifier = Modifier.padding(start = 8.dp))
+            }
+            if (photo != null) {
+                OutlinedButton(
+                    onClick = { onAction(EditReadingAction.OnRemovePhotoClick) },
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(TestTags.REMOVE_PHOTO),
+                ) {
+                    Icon(Icons.Outlined.HideImage, contentDescription = null)
+                    Text(stringResource(R.string.photo_remove), modifier = Modifier.padding(start = 8.dp))
+                }
             }
         }
         if (state.cameraPermissionDenied) {

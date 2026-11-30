@@ -204,4 +204,10 @@ class CameraRobot(private val rule: ComposeTestRule) {
     }
 
     fun assertNoPreview() = apply { rule.onNodeWithTag(TestTags.PHOTO_PREVIEW).assertDoesNotExist() }
+
+    fun tapChooseImage() = apply { rule.onNodeWithTag(TestTags.CHOOSE_IMAGE).performScrollTo().performClick() }
+
+    fun tapRemovePhoto() = apply { rule.onNodeWithTag(TestTags.REMOVE_PHOTO).performScrollTo().performClick() }
+
+    fun waitForText(text: String) = apply { rule.waitForText(text) }
 }

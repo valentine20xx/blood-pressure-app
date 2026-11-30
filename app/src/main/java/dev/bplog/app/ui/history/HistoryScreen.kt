@@ -107,14 +107,18 @@ fun HistoryRoot(
     val undoLabel = stringResource(R.string.action_undo)
     ObserveAsEvents(viewModel.events) { event ->
         when (event) {
-            HistoryEvent.ReadingDeleted -> scope.launch {
+            is HistoryEvent.ReadingDeleted -> scope.launch {
                 val result = snackbarHostState.showSnackbar(
                     message = deletedMessage,
                     actionLabel = undoLabel,
                     duration = SnackbarDuration.Long,
                 )
                 viewModel.onAction(
-                    if (result == SnackbarResult.ActionPerformed) HistoryAction.OnUndoClick else HistoryAction.OnUndoTimeout,
+                    if (result == SnackbarResult.ActionPerformed) {
+                        HistoryAction.OnUndoClick(event.id)
+                    } else {
+                        HistoryAction.OnUndoTimeout(event.id)
+                    },
                 )
             }
         }
