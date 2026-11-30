@@ -16,6 +16,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.core.content.ContextCompat
 import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.ui.components.PhotoImage
+import dev.bplog.app.ui.components.PhotoViewerDialog
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -356,8 +358,18 @@ private fun PhotoSection(state: EditReadingState, hasCamera: Boolean, onAction: 
                     .fillMaxWidth()
                     .height(200.dp)
                     .clip(MaterialTheme.shapes.medium)
+                    .clickable(onClickLabel = stringResource(R.string.photo_open)) {
+                        onAction(EditReadingAction.OnPhotoClick)
+                    }
                     .testTag(TestTags.PHOTO_PREVIEW),
             )
+            if (state.showPhotoViewer) {
+                PhotoViewerDialog(
+                    photo = photo,
+                    contentDescription = description,
+                    onDismiss = { onAction(EditReadingAction.OnViewerDismiss) },
+                )
+            }
             Text(
                 text = stringResource(R.string.photo_all_optional),
                 style = MaterialTheme.typography.bodyMedium,

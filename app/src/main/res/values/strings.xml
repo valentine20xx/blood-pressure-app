@@ -193,6 +193,11 @@
     <string name="photo_label">Photo</string>
     <string name="photo_all_optional">With a photo, all fields are optional.</string>
     <string name="photo_description">Photo of the monitor display, taken %1$s</string>
+    <string name="photo_open">Enlarge photo</string>
+    <string name="photo_zoom_in">Zoom in</string>
+    <string name="photo_zoom_out">Zoom out</string>
+    <string name="photo_close">Close photo</string>
+    <string name="photo_zoom_state">Zoom %1$s×</string>
     <string name="values_not_entered">Values not entered</string>
     <string name="reading_systolic_only">%1$d/– mmHg</string>
     <string name="reading_diastolic_only">–/%1$d mmHg</string>

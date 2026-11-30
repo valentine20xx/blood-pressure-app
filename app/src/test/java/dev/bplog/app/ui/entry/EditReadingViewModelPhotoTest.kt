@@ -6,6 +6,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import dev.bplog.app.domain.ReadingError
+import dev.bplog.app.domain.model.BpCategory
+import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.fakes.FakePhotoStore
 import dev.bplog.app.fakes.FakeReadingLocalDataSource
 import dev.bplog.app.fakes.FixedClock
@@ -20,6 +22,8 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
+import java.time.Instant
+import java.time.ZoneId
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -157,4 +161,58 @@ class EditReadingViewModelPhotoTest {
         assertFalse(vm.state.value.cameraPermissionDenied)
     }
 
+
+    // User story 2: fill in values later from the photo (FR-010, FR-011).
+
+    private suspend fun seedPhotoOnly() = dataSource.seed(
+        Reading(
+            systolic = null, diastolic = null, pulse = null,
+            measuredAt = Instant.parse("2026-11-29T20:10:00Z"), zoneId = ZoneId.of("Asia/Tokyo"),
+            arm = null, position = null, note = null,
+            createdAt = Instant.parse("2026-11-29T20:10:30Z"), updatedAt = Instant.parse("2026-11-29T20:10:30Z"),
+            photo = photoStore.newRef(),
+        ),
+    )
+
+    @Test
+    fun fillingInValuesKeepsThePhotoTimeZoneAndCreatedAt() = runTest {
+        val original = seedPhotoOnly()
+        clock.now = Instant.parse("2026-11-30T08:00:00Z")
+        val vm = viewModel(readingId = original.id)
+        assertEquals("", vm.state.value.systolic, "a missing value loads as an empty field, never \"null\"")
+        assertEquals("", vm.state.value.diastolic)
+        assertEquals(original.photo, vm.state.value.photo)
+
+        vm.act(OnSystolicChange("135"), EditReadingAction.OnDiastolicChange("86"), OnSaveClick)
+
+        assertEquals(EditReadingEvent.Saved, vm.events.first())
+        val saved = dataSource.all.single()
+        assertEquals(original.copy(systolic = 135, diastolic = 86, updatedAt = clock.now), saved)
+        assertEquals(BpCategory.HighNormal, saved.category)
+        assertTrue(photoStore.deleted.isEmpty(), "the reading's own photo is kept")
+    }
+
+    @Test
+    fun leavingAnEditedPhotoReadingKeepsItsPhoto() = runTest {
+        val original = seedPhotoOnly()
+        val vm = viewModel(readingId = original.id, cleanupScope = this)
+
+        clear(vm)
+        advanceUntilIdle()
+
+        assertTrue(photoStore.deleted.isEmpty())
+    }
+
+    @Test
+    fun viewerOpensFromThePhotoAndCloses() = runTest {
+        val vm = viewModel()
+        vm.act(EditReadingAction.OnPhotoClick)
+        assertFalse(vm.state.value.showPhotoViewer, "no photo, nothing to show")
+
+        vm.act(OnPhotoCaptured(photoStore.newRef()), EditReadingAction.OnPhotoClick)
+        assertTrue(vm.state.value.showPhotoViewer)
+
+        vm.act(EditReadingAction.OnViewerDismiss)
+        assertFalse(vm.state.value.showPhotoViewer)
+    }
 }

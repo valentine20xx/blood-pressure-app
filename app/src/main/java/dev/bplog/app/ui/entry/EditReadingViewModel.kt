@@ -60,6 +60,8 @@ data class EditReadingState(
     val photo: PhotoRef? = null,
     /** The user denied camera access; the form explains how to allow it. */
     val cameraPermissionDenied: Boolean = false,
+    /** The full-screen photo viewer is open (user story 2). */
+    val showPhotoViewer: Boolean = false,
 ) {
     val isEditing: Boolean get() = original != null
     val hasPhoto: Boolean get() = photo != null
@@ -104,6 +106,8 @@ sealed interface EditReadingAction {
     /** The camera screen returned a stored photo (feature 002, research P11). */
     data class OnPhotoCaptured(val photo: PhotoRef) : EditReadingAction
     data object OnCameraPermissionDenied : EditReadingAction
+    data object OnPhotoClick : EditReadingAction
+    data object OnViewerDismiss : EditReadingAction
 
     /** Handled by the Root composable: permission check, then the camera screen. */
     data object OnTakePhotoClick : EditReadingAction
@@ -243,6 +247,8 @@ class EditReadingViewModel(
                 if (previous != null && previous != action.photo) deleteIfDraft(previous)
             }
             EditReadingAction.OnCameraPermissionDenied -> _state.update { it.copy(cameraPermissionDenied = true) }
+            EditReadingAction.OnPhotoClick -> _state.update { it.copy(showPhotoViewer = it.photo != null) }
+            EditReadingAction.OnViewerDismiss -> _state.update { it.copy(showPhotoViewer = false) }
             EditReadingAction.OnTakePhotoClick, EditReadingAction.OnOpenSettingsClick, EditReadingAction.OnBackClick -> Unit
         }
     }
