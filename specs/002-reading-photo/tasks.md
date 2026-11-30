@@ -172,17 +172,17 @@ US2).
 
 ### Tests for User Story 2 (write first, see them fail)
 
-- [ ] T043 [P] [US2] Extend `app/src/test/java/dev/bplog/app/ui/entry/EditReadingViewModelPhotoTest.kt`: editing a photo-only reading and adding 135/86 keeps `photo`, `measuredAt`, `zoneId` and `createdAt` (FR-011); `OnPhotoClick` and `OnViewerDismiss` toggle the viewer
-- [ ] T044 [P] [US2] Write `app/src/androidTest/java/dev/bplog/app/ui/PhotoViewerTest.kt` for `PhotoViewerDialog` with a T011 image: the zoom buttons change the zoom shown in the state description (1× → 2× → 1×); double-tap toggles 1× and 3×; Close and Back dismiss; the content description includes the time (FR-010, FR-021)
-- [ ] T045 [US2] Extend `PhotoReadingFlowTest.kt`: seed a photo-only reading through `TestData` with a T011 image → open it from History → tap the preview → viewer → close → type 135/86 → Save → the row shows 135/86 and "High normal" with "Photo"
+- [X] T043 [P] [US2] Extend `app/src/test/java/dev/bplog/app/ui/entry/EditReadingViewModelPhotoTest.kt`: editing a photo-only reading and adding 135/86 keeps `photo`, `measuredAt`, `zoneId` and `createdAt` (FR-011); `OnPhotoClick` and `OnViewerDismiss` toggle the viewer
+- [X] T044 [P] [US2] Write `app/src/androidTest/java/dev/bplog/app/ui/PhotoViewerTest.kt` for `PhotoViewerDialog` with a T011 image: the zoom buttons change the zoom shown in the state description (1× → 2× → 1×); double-tap toggles 1× and 3×; Close and Back dismiss; the content description includes the time (FR-010, FR-021)
+- [X] T045 [US2] Extend `PhotoReadingFlowTest.kt`: seed a photo-only reading through `TestData` with a T011 image → open it from History → tap the preview → viewer → close → type 135/86 → Save → the row shows 135/86 and "High normal" with "Photo"
 
 ### Implementation for User Story 2
 
-- [ ] T046 [P] [US2] Create `app/src/main/java/dev/bplog/app/ui/components/PhotoViewerDialog.kt`: a full-screen `Dialog` (`usePlatformDefaultWidth = false`) with `PhotoImage` at a higher sample size; pinch zoom 1×–6× and pan via `detectTransformGestures`; double-tap toggling 1× and 3×; 48dp **Zoom in**, **Zoom out** and **Close** buttons with labels; a zoom-level state description; and a preview (contracts/ui-navigation.md "Photo viewer")
-- [ ] T047 [US2] Add `showPhotoViewer` with the `OnPhotoClick` and `OnViewerDismiss` actions to `EditReadingViewModel.kt`, and open the viewer from the preview in `EditReadingScreen.kt`. The preview's `contentDescription` uses "Photo of the monitor display, taken {date time}" from the reading's time and zone
-- [ ] T048 [P] [US2] Add US2 strings ("Zoom in", "Zoom out", "Close photo", the zoom state "Zoom %1$d×") to `app/src/main/res/values/strings.xml`
-- [ ] T049 [P] [US2] Extend `app/src/debug/java/dev/bplog/app/debug/DebugTools.kt` "Seed sample data" with 3 photo-only readings and 2 complete readings with photos, using images generated at run time (a drawn display with digits, saved through `PhotoStore.import` from a cache file)
-- [ ] T050 [US2] Run the US2 tests (T043–T045) and quickstart.md "US2" by hand
+- [X] T046 [P] [US2] Create `app/src/main/java/dev/bplog/app/ui/components/PhotoViewerDialog.kt`: a full-screen `Dialog` (`usePlatformDefaultWidth = false`) with `PhotoImage` at a higher sample size; pinch zoom 1×–6× and pan via `detectTransformGestures`; double-tap toggling 1× and 3×; 48dp **Zoom in**, **Zoom out** and **Close** buttons with labels; a zoom-level state description; and a preview (contracts/ui-navigation.md "Photo viewer")
+- [X] T047 [US2] Add `showPhotoViewer` with the `OnPhotoClick` and `OnViewerDismiss` actions to `EditReadingViewModel.kt`, and open the viewer from the preview in `EditReadingScreen.kt`. The preview's `contentDescription` uses "Photo of the monitor display, taken {date time}" from the reading's time and zone
+- [X] T048 [P] [US2] Add US2 strings ("Zoom in", "Zoom out", "Close photo", the zoom state "Zoom %1$d×") to `app/src/main/res/values/strings.xml`
+- [X] T049 [P] [US2] Extend `app/src/debug/java/dev/bplog/app/debug/DebugTools.kt` "Seed sample data" with 3 photo-only readings and 2 complete readings with photos, using images generated at run time (a drawn display with digits, saved through `PhotoStore.import` from a cache file)
+- [X] T050 [US2] Run the US2 tests (T043–T045) and quickstart.md "US2" by hand
 
 **Checkpoint**: US1 and US2 work. Photos can be turned into values.
 
@@ -316,6 +316,32 @@ has one row per reading, with empty value cells and a `has_photo` column (contra
   - `CsvFormatter` already writes empty cells and no category for incomplete readings (needed
     to compile), but the `has_photo` column and contract v3 come in US4.
   - `ReadingStats` already skips incomplete readings, but `excludedCount` comes in US4.
+
+## Implementation Notes (US2, 2026-11-30)
+
+- **Test results**: 174 unit tests and 77 instrumented tests pass on the Pixel_10 emulator.
+  Lint: 0 errors.
+- **Viewer** (`ui/components/PhotoViewerDialog.kt`):
+  - A full-screen `Dialog` that decodes the photo at up to 2048 px.
+  - Pinch zoom is 1×–6×, double-tap switches between 1× and 3×, and the pan is clamped so the
+    image always covers the screen.
+  - 56dp **Zoom in** and **Zoom out** buttons, and a **Close photo** button.
+  - The zoom level is exposed as a state description ("Zoom 2×") for screen readers and tests.
+- **Form**: the preview opens the viewer, with the click label "Enlarge photo".
+  `PhotoReadingFlowTest` now skips only its camera tests when there is no camera, so the US2
+  flow test runs on any device.
+- **Debug seeding**: "Seed sample data" also adds 3 photo-only readings and 2 typed readings
+  with a photo. The images are drawn at run time (SYS/DIA/PUL digits) and stored through the
+  real `PhotoStore`. `AppContainer.cacheDir` was added for the temporary source images.
+- **Manual check** (T050, quickstart "US2"):
+  - Seeded the sample data, opened a photo-only reading and tapped the preview: the viewer
+    showed the display.
+  - Two taps on **Zoom in** gave a sharp 3× view of the digits.
+  - Back closed the viewer and kept the form. Typed 138/87 → Save → the row shows
+    "138/87 mmHg", "High normal" and "Photo", with the time unchanged.
+- **Known behaviour, unchanged from 001**: opening a stored reading focuses **Systolic**,
+  because the reading loads after the first frame. For filling in values from a photo this is
+  convenient.
 
 ## Dependencies & Execution Order
 

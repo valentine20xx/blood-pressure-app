@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -36,6 +37,7 @@ fun PhotoImage(
     modifier: Modifier = Modifier,
     maxDecodeEdgePx: Int = 1024,
     contentScale: ContentScale = ContentScale.Fit,
+    placeholderColor: Color = MaterialTheme.colorScheme.surfaceVariant,
 ) {
     val context = LocalContext.current
     val bitmap by produceState<ImageBitmap?>(initialValue = null, photo, maxDecodeEdgePx) {
@@ -45,7 +47,7 @@ fun PhotoImage(
     }
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .background(placeholderColor)
             .semantics { if (contentDescription != null) this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center,
     ) {

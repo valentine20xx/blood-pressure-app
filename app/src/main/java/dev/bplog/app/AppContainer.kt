@@ -12,6 +12,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import java.io.File
 import java.time.Duration
 import dev.bplog.app.domain.DataWiper
 import dev.bplog.app.domain.ExportFileStore
@@ -32,6 +33,9 @@ class AppContainer(context: Context) {
 
     /** The device's current time zone. */
     val zone: () -> ZoneId = { ZoneId.systemDefault() }
+
+    /** App cache folder (temporary files only, e.g. debug sample images). */
+    val cacheDir: File = context.cacheDir
 
     val database: BpDatabase by lazy { BpDatabase.build(context) }
 

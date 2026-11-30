@@ -3,7 +3,11 @@ package dev.bplog.app.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -27,8 +31,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * specs/002-reading-photo user story 1 on the emulator's virtual camera (quickstart.md "US1").
- * Skipped on devices without a camera.
+ * specs/002-reading-photo user stories 1 and 2 (quickstart.md "US1", "US2"). The camera tests
+ * use the emulator's virtual camera and are skipped on devices without one.
  */
 @RunWith(AndroidJUnit4::class)
 class PhotoReadingFlowTest {
@@ -48,16 +52,19 @@ class PhotoReadingFlowTest {
 
     @Before
     fun setUp() {
-        assumeTrue(context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
         data.clear()
         FilePhotoStore.photosDir(context).deleteRecursively()
         compose.waitForIdle()
     }
 
+    /** Camera tests are skipped on devices without a camera; the rest of the file still runs. */
+    private fun assumeCamera() = assumeTrue(context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY))
+
     private fun photoFiles(): List<String> = FilePhotoStore.photosDir(context).list()?.toList().orEmpty()
 
     @Test
     fun photoOnlyReadingIsSavedInThreeInteractions() {
+        assumeCamera()
         history.tapAddReading() // 1
         Espresso.closeSoftKeyboard()
         camera.tapTakePhoto() // 2
@@ -80,6 +87,7 @@ class PhotoReadingFlowTest {
 
     @Test
     fun closingTheCameraLeavesTheFormUnchanged() {
+        assumeCamera()
         history.tapAddReading()
         form.typeValues("128", "82")
         Espresso.closeSoftKeyboard()
@@ -93,6 +101,7 @@ class PhotoReadingFlowTest {
 
     @Test
     fun leavingTheFormWithoutSavingDeletesTheDraftPhoto() {
+        assumeCamera()
         history.tapAddReading()
         Espresso.closeSoftKeyboard()
         camera.tapTakePhoto()
@@ -103,5 +112,31 @@ class PhotoReadingFlowTest {
         Espresso.pressBack()
         compose.waitUntil(5_000) { photoFiles().isEmpty() }
         assertTrue(data.stored().isEmpty())
+    }
+
+    // User story 2 (quickstart.md "US2"): fill in values from the photo. Seeded directly, so it
+    // doesn't depend on the camera.
+
+    @Test
+    fun valuesAreFilledInLaterWhileLookingAtThePhoto() {
+        data.seedWithPhoto()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Values not entered").fetchSemanticsNodes().isNotEmpty() }
+        history.openReading("Values not entered")
+
+        camera.waitForPreview()
+        compose.onNodeWithTag(TestTags.PHOTO_PREVIEW).performClick()
+        compose.onNodeWithTag(TestTags.PHOTO_VIEWER).assertExists()
+        compose.onNodeWithContentDescription("Zoom in").performClick()
+        compose.onNodeWithContentDescription("Close photo").performClick()
+        compose.onNodeWithTag(TestTags.PHOTO_VIEWER).assertDoesNotExist()
+
+        form.typeValues("135", "86").save()
+        history.waitForSavedMessage().assertReadingShown("135/86").assertCategoryShown("High normal")
+        compose.onNodeWithText("Photo").assertExists()
+
+        val stored = data.stored().single()
+        assertEquals(135, stored.systolic)
+        assertEquals(86, stored.diastolic)
+        assertNotNull(stored.photo)
     }
 }

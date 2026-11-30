@@ -21,6 +21,7 @@ object TestTags {
     const val REMINDER_SAVE = "reminder_save"
     const val TAKE_PHOTO = "take_photo"
     const val PHOTO_PREVIEW = "photo_preview"
+    const val PHOTO_VIEWER = "photo_viewer"
     const val CAMERA_SHUTTER = "camera_shutter"
     const val CAMERA_CLOSE = "camera_close"
 }
