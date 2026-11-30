@@ -247,18 +247,18 @@ has one row per reading, with empty value cells and a `has_photo` column (contra
 
 ### Tests for User Story 4 (write first, see them fail)
 
-- [ ] T061 [P] [US4] Extend `app/src/test/java/dev/bplog/app/domain/ReadingStatsTest.kt` with the `summarize` cases in contracts/domain-api.md (data-model.md ReadingSummary.excludedCount, ReadingSummary.count)
-- [ ] T062 [P] [US4] Extend `app/src/test/java/dev/bplog/app/domain/CsvFormatterTest.kt` with the v3 `format` cases in contracts/domain-api.md and guarantees 4–5 in contracts/csv-export.md. Update the header and existing expected rows to v3
-- [ ] T063 [P] [US4] Extend `app/src/test/java/dev/bplog/app/ui/summary/SummaryViewModelTest.kt`: chart points only for complete readings; the excluded-count text; the "No readings with values in this period" state when only incomplete readings exist
-- [ ] T064 [US4] Extend `app/src/androidTest/java/dev/bplog/app/ui/SummaryFlowTest.kt` (120/80, 140/90 plus one photo-only reading → 130/85 and the excluded line) and `app/src/androidTest/java/dev/bplog/app/ui/ExportFlowTest.kt` (the saved file's header ends with `,has_photo`, and the photo row has empty values and `yes`)
+- [X] T061 [P] [US4] Extend `app/src/test/java/dev/bplog/app/domain/ReadingStatsTest.kt` with the `summarize` cases in contracts/domain-api.md (data-model.md ReadingSummary.excludedCount, ReadingSummary.count)
+- [X] T062 [P] [US4] Extend `app/src/test/java/dev/bplog/app/domain/CsvFormatterTest.kt` with the v3 `format` cases in contracts/domain-api.md and guarantees 4–5 in contracts/csv-export.md. Update the header and existing expected rows to v3
+- [X] T063 [P] [US4] Extend `app/src/test/java/dev/bplog/app/ui/summary/SummaryViewModelTest.kt`: chart points only for complete readings; the excluded-count text; the "No readings with values in this period" state when only incomplete readings exist
+- [X] T064 [US4] Extend `app/src/androidTest/java/dev/bplog/app/ui/SummaryFlowTest.kt` (120/80, 140/90 plus one photo-only reading → 130/85 and the excluded line) and `app/src/androidTest/java/dev/bplog/app/ui/ExportFlowTest.kt` (the saved file's header ends with `,has_photo`, and the photo row has empty values and `yes`)
 
 ### Implementation for User Story 4
 
-- [ ] T065 [US4] Add `excludedCount` to `app/src/main/java/dev/bplog/app/domain/model/ReadingSummary.kt`, and finish `app/src/main/java/dev/bplog/app/domain/ReadingStats.kt` per data-model.md ReadingSummary (P7)
-- [ ] T066 [US4] Finish `app/src/main/java/dev/bplog/app/domain/CsvFormatter.kt` for contract v3: the `has_photo` column last, and KDoc pointing to `specs/002-reading-photo/contracts/csv-export.md` (P12)
-- [ ] T067 [US4] Update `app/src/main/java/dev/bplog/app/ui/summary/SummaryViewModel.kt` and `SummaryScreen.kt`: the excluded line as a plural resource "%d reading(s) without values aren't included", the new empty state, and the chart's text description counting complete readings only (contracts/ui-navigation.md "Summary")
-- [ ] T068 [P] [US4] Add a pointer to the v3 contract at the top of `specs/001-bp-reading-log/contracts/csv-export.md` ("Superseded by version 3 in specs/002-reading-photo/contracts/csv-export.md")
-- [ ] T069 [US4] Run the US4 tests (T061–T064) and quickstart.md "US4" by hand, including reading the exported file back
+- [X] T065 [US4] Add `excludedCount` to `app/src/main/java/dev/bplog/app/domain/model/ReadingSummary.kt`, and finish `app/src/main/java/dev/bplog/app/domain/ReadingStats.kt` per data-model.md ReadingSummary (P7)
+- [X] T066 [US4] Finish `app/src/main/java/dev/bplog/app/domain/CsvFormatter.kt` for contract v3: the `has_photo` column last, and KDoc pointing to `specs/002-reading-photo/contracts/csv-export.md` (P12)
+- [X] T067 [US4] Update `app/src/main/java/dev/bplog/app/ui/summary/SummaryViewModel.kt` and `SummaryScreen.kt`: the excluded line as a plural resource "%d reading(s) without values aren't included", the new empty state, and the chart's text description counting complete readings only (contracts/ui-navigation.md "Summary")
+- [X] T068 [P] [US4] Add a pointer to the v3 contract at the top of `specs/001-bp-reading-log/contracts/csv-export.md` ("Superseded by version 3 in specs/002-reading-photo/contracts/csv-export.md")
+- [X] T069 [US4] Run the US4 tests (T061–T064) and quickstart.md "US4" by hand, including reading the exported file back
 
 **Checkpoint**: All four stories work on their own and together.
 
@@ -268,14 +268,14 @@ has one row per reading, with empty value cells and a `has_photo` column (contra
 
 **Purpose**: Privacy, accessibility, performance and release checks, and documentation.
 
-- [ ] T070 [P] Update `app/src/androidTest/java/dev/bplog/app/PermissionsTest.kt`: the merged manifest has `CAMERA` and still no `INTERNET`, and the camera `uses-feature` is not required
-- [ ] T071 [P] Extend `app/src/androidTest/java/dev/bplog/app/ui/FontScaleAndThemeTest.kt` with the edit form with a photo, the photo viewer and `CapturePhotoScreen` (placeholder viewfinder) at 200% in light and dark: no clipped text, all controls reachable
-- [ ] T072 [P] Extend "Seed 10,000 readings" in `app/src/debug/java/dev/bplog/app/debug/DebugTools.kt` so 1,000 of them have photos (small generated images), and `app/src/androidTest/java/dev/bplog/app/PerformanceTest.kt` to the same mix: History and Summary within 1 s (SC-005)
-- [ ] T073 Accessibility pass over `ui/camera/`, `ui/components/PhotoViewerDialog.kt`, `ui/entry/EditReadingScreen.kt` and the history rows: TalkBack labels and order, 48dp targets, text next to every icon (FR-021, Constitution IV)
-- [ ] T074 [P] Update `README.md`: photo readings in the feature list; Privacy now covers the camera permission asked on first use, photos kept in private storage, not in the gallery, no location data, and excluded from cloud backup; the CSV `has_photo` column
-- [ ] T075 Build a signed release with a throwaway local key (deleted afterwards). On the emulator: the camera, Photo Picker, viewer and migration from a 001 build all work after R8, with no crashes in logcat. Add keep rules to `app/proguard-rules.pro` only if needed
-- [ ] T076 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` and fix until everything passes
-- [ ] T077 Run every check and scenario in [quickstart.md](./quickstart.md) and record the results in `specs/002-reading-photo/checklists/validation.md` (same format as 001's validation record), listing what couldn't be checked (e.g. SC-003 with a real monitor on a physical phone)
+- [X] T070 [P] Update `app/src/androidTest/java/dev/bplog/app/PermissionsTest.kt`: the merged manifest has `CAMERA` and still no `INTERNET`, and the camera `uses-feature` is not required
+- [X] T071 [P] Extend `app/src/androidTest/java/dev/bplog/app/ui/FontScaleAndThemeTest.kt` with the edit form with a photo, the photo viewer and `CapturePhotoScreen` (placeholder viewfinder) at 200% in light and dark: no clipped text, all controls reachable
+- [X] T072 [P] Extend "Seed 10,000 readings" in `app/src/debug/java/dev/bplog/app/debug/DebugTools.kt` so 1,000 of them have photos (small generated images), and `app/src/androidTest/java/dev/bplog/app/PerformanceTest.kt` to the same mix: History and Summary within 1 s (SC-005)
+- [X] T073 Accessibility pass over `ui/camera/`, `ui/components/PhotoViewerDialog.kt`, `ui/entry/EditReadingScreen.kt` and the history rows: TalkBack labels and order, 48dp targets, text next to every icon (FR-021, Constitution IV)
+- [X] T074 [P] Update `README.md`: photo readings in the feature list; Privacy now covers the camera permission asked on first use, photos kept in private storage, not in the gallery, no location data, and excluded from cloud backup; the CSV `has_photo` column
+- [X] T075 Build a signed release with a throwaway local key (deleted afterwards). On the emulator: the camera, Photo Picker, viewer and migration from a 001 build all work after R8, with no crashes in logcat. Add keep rules to `app/proguard-rules.pro` only if needed
+- [X] T076 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` and fix until everything passes
+- [X] T077 Run every check and scenario in [quickstart.md](./quickstart.md) and record the results in `specs/002-reading-photo/checklists/validation.md` (same format as 001's validation record), listing what couldn't be checked (e.g. SC-003 with a real monitor on a physical phone)
 
 ---
 
@@ -375,6 +375,56 @@ has one row per reading, with empty value cells and a `has_photo` column (contra
     gallery still held only the pushed image.
   - `CAMERA` stayed not granted and was never asked for.
   - Afterwards the test image was removed from the emulator gallery and the app data cleared.
+
+## Implementation Notes (US4, 2026-11-30)
+
+- **Test results**: 205 unit tests and 85 instrumented tests pass. `PerformanceTest`:
+  Summary 871 ms, History 566 ms. Lint: 0 errors.
+- **Export format change (constitution call-out)**: CSV contract version 3 is implemented.
+  `has_photo` (`yes`/`no`) is the last column; value and category cells are empty when
+  missing; columns 1–9 keep their positions. The 001 contract file now points to v3.
+  `CsvFormatterTest.onlyTheNoteColumnIsEverPrefixed` assumed the note was the last column, so
+  it now checks every column except the note.
+- **Summary**:
+  - `ReadingSummary.excludedCount` counts readings in the period without both values.
+  - `SummaryState.excludedMessage` shows as "n reading(s) without values aren't included"
+    under the averages.
+  - With only photo readings in the period, the summary says "No readings with values in
+    this period." plus that line.
+- **Emulator**: the emulator was shut down from outside during this phase. It was restarted
+  headless with the virtual camera and the suite ran on it.
+- **Manual check** (T069, quickstart "US4"): with seeded sample data, the 30-day Summary
+  showed "Based on 11 readings", "3 readings without values aren't included", and a chart of
+  the 11 complete readings only. The saved CSV is covered by
+  `ExportFlowTest.photoReadingsAreExportedWithEmptyValuesAndHasPhoto` (reads the saved file
+  back).
+
+## Implementation Notes (Polish, 2026-11-30)
+
+- **Final test results**: 205 unit tests and 95 instrumented tests pass, none skipped. Lint: 0
+  errors. Full record: [checklists/validation.md](./checklists/validation.md).
+- **T070**: `PermissionsTest` was already updated during the MVP (CAMERA expected; the camera
+  `uses-feature` is checked to be optional).
+- **T071**: `FontScaleAndThemeTest` adds 5 screens: the form with a photo, the History photo
+  rows, the viewer, the camera screen and the summary line. That is 11 screens × light/dark.
+- **T072**: debug "Seed 10,000 readings (1,000 with photos)". Every 10th reading gets its own
+  small photo through the real `PhotoStore`, and half of those have no values.
+  `PerformanceTest` uses the same mix: Summary 584 ms, History 738 ms.
+- **T073**: the code review found every photo control labelled and at least 48dp, with text
+  next to every icon, so no code changes were needed. A TalkBack walk-through on a device is
+  still open.
+- **T074**: README covers photo readings, camera and photo privacy, the CSV `has_photo` column
+  and the debug seeding.
+- **T075**:
+  - Built a signed release with a throwaway key (deleted afterwards): 2.8 MB.
+  - R8 smoke test on the emulator: camera, viewer, save, History and Summary worked, with 0
+    crashes. No keep rules were needed; CameraX ships its own.
+  - Upgrade path: built commit 8a34500 (feature 001) in a temporary worktree and added a
+    reading. Installing this build over it left the reading unchanged.
+- **Open**:
+  - Real-monitor legibility on a physical phone (SC-003) and real photo sizes.
+  - Cloud backup inspection, TalkBack, and API 26.
+  - `versionCode`/`versionName` are unchanged (1 / 0.1.0); bump them before publishing.
 
 ## Dependencies & Execution Order
 

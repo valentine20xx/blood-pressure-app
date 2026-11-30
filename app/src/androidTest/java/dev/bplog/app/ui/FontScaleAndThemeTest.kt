@@ -7,6 +7,7 @@ import androidx.compose.ui.test.FontScale
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -16,9 +17,13 @@ import androidx.compose.ui.test.then
 import dev.bplog.app.domain.model.Arm
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.Period
+import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.ReadingSummary
 import dev.bplog.app.ui.about.AboutScreen
 import dev.bplog.app.ui.about.AboutState
+import dev.bplog.app.ui.camera.CapturePhotoScreen
+import dev.bplog.app.ui.camera.CapturePhotoState
+import dev.bplog.app.ui.components.PhotoViewerDialog
 import dev.bplog.app.ui.entry.EditReadingScreen
 import dev.bplog.app.ui.entry.EditReadingState
 import dev.bplog.app.ui.export.ExportScreen
@@ -44,8 +49,8 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * FR-020: every screen at 200% font size, in light and dark theme, keeps its key actions
- * reachable (by scrolling where needed).
+ * FR-020 (and 002 FR-021): every screen at 200% font size, in light and dark theme, keeps its
+ * key actions reachable (by scrolling where needed), including the photo screens.
  */
 @RunWith(Parameterized::class)
 class FontScaleAndThemeTest(private val dark: Boolean) {
@@ -147,5 +152,80 @@ class FontScaleAndThemeTest(private val dark: Boolean) {
     fun about() {
         show { AboutScreen(state = AboutState(), onAction = {}) }
         compose.onNodeWithText("Delete all data").performScrollTo().assertIsDisplayed()
+    }
+
+    // Feature 002: photo screens at 200% font, light and dark.
+
+    private val photo = PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg")
+
+    @Test
+    fun readingFormWithPhoto() {
+        show {
+            EditReadingScreen(
+                state = EditReadingState(
+                    measuredAt = Instant.parse("2026-11-30T20:10:00Z"), zoneId = ZoneId.of("Europe/Berlin"),
+                    photo = photo, cameraPermissionDenied = true,
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithTag(TestTags.SAVE).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.PHOTO_PREVIEW).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("With a photo, all fields are optional.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.TAKE_PHOTO).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.CHOOSE_IMAGE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.REMOVE_PHOTO).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Open settings").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.FIELD_NOTE).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun historyWithPhotoReadings() {
+        val items = listOf(
+            HistoryItemUi(2, "Nov 30, 2026, 9:10 PM", UiText.DynamicString("Nov 30, 2026, 9:10 PM"), null, null, null, null, false, hasPhoto = true),
+            HistoryItemUi(1, "Nov 30, 2026, 7:30 AM", UiText.DynamicString("Nov 30, 2026, 7:30 AM"), 131, null, null, null, false, hasPhoto = true),
+        )
+        show { HistoryScreen(state = HistoryState(items = items, isLoading = false), onAction = {}) }
+        compose.onAllNodesWithText("Values not entered", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        compose.onAllNodesWithText("Photo", useUnmergedTree = true).onFirst().assertIsDisplayed()
+        compose.onNodeWithText("131/– mmHg", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun photoViewer() {
+        show { PhotoViewerDialog(photo = photo, contentDescription = "Photo of the monitor display", onDismiss = {}) }
+        compose.onNodeWithContentDescription("Close photo").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Zoom in").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Zoom out").assertIsDisplayed()
+    }
+
+    @Test
+    fun cameraScreen() {
+        show {
+            CapturePhotoScreen(
+                state = CapturePhotoState(error = UiText.DynamicString("The photo couldn’t be saved.")),
+                viewfinder = {},
+                onAction = {},
+            )
+        }
+        compose.onNodeWithTag(TestTags.CAMERA_SHUTTER).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.CAMERA_CLOSE).assertIsDisplayed()
+        compose.onNodeWithText("Fit the monitor’s display in the frame").assertIsDisplayed()
+        compose.onNodeWithText("The photo couldn’t be saved.").assertIsDisplayed()
+    }
+
+    @Test
+    fun summaryWithReadingsLeftOut() {
+        show {
+            SummaryScreen(
+                state = SummaryState(
+                    summary = ReadingSummary(1, 128, 82, null, 128, 128, 82, 82, linkedMapOf(BpCategory.Normal to 1), excludedCount = 3),
+                    excludedMessage = UiText.DynamicString("3 readings without values aren’t included"),
+                    isLoading = false,
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithText("3 readings without values aren’t included").performScrollTo().assertIsDisplayed()
     }
 }

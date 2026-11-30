@@ -26,15 +26,24 @@ object DebugTools {
             seed(it, count = 20, spanDays = 60)
             seedPhotoReadings(it)
         },
-        DebugItem("Seed 10,000 readings") { seed(it, count = 10_000, spanDays = 5_000) },
+        DebugItem("Seed 10,000 readings (1,000 with photos)") {
+            seed(it, count = 10_000, spanDays = 5_000, withPhotos = true)
+        },
     )
 
     /**
      * Inserts [count] plausible readings spread evenly over the last [spanDays] days, with a fixed
      * random seed so runs are repeatable. Values stay inside the validation ranges.
      */
-    suspend fun seed(container: AppContainer, count: Int, spanDays: Long) {
+    suspend fun seed(container: AppContainer, count: Int, spanDays: Long, withPhotos: Boolean = false) {
         val random = Random(42)
+        // Feature 002 SC-005: every 10th reading gets its own small photo; half of those have
+        // no values. Stored through the real PhotoStore from one small drawn image.
+        val photoSource = if (withPhotos) {
+            withContext(Dispatchers.IO) { drawDisplay(container, 128, 82, 70, width = 300, height = 400) }
+        } else {
+            null
+        }
         val now = container.clock()
         val zone = ZoneId.systemDefault().id
         val step = Duration.ofDays(spanDays).toMillis() / count
@@ -42,9 +51,15 @@ object DebugTools {
             val at = now.toEpochMilli() - (count - i) * step
             val systolic = random.nextInt(105, 165)
             val diastolic = (systolic - random.nextInt(35, 55)).coerceIn(60, 105)
+            val photo = if (photoSource != null && i % 10 == 0) {
+                (container.photoStore.import(Uri.fromFile(photoSource).toString()) as? Result.Success)?.data?.photo
+            } else {
+                null
+            }
+            val withoutValues = photo != null && (i / 10) % 2 == 0
             ReadingEntity(
-                systolic = systolic,
-                diastolic = diastolic,
+                systolic = if (withoutValues) null else systolic,
+                diastolic = if (withoutValues) null else diastolic,
                 pulse = if (random.nextInt(4) == 0) null else random.nextInt(55, 95),
                 measuredAt = at,
                 zoneId = zone,
@@ -53,8 +68,10 @@ object DebugTools {
                 note = if (random.nextInt(10) == 0) "sample note" else null,
                 createdAt = at,
                 updatedAt = at,
+                photoFileName = photo?.fileName,
             )
         }
+        photoSource?.delete()
         container.database.readingDao().insertAll(readings)
     }
 
@@ -93,11 +110,17 @@ object DebugTools {
     }
 
     /** A grey LCD-like panel with large black digits "SYS / DIA / PUL", written as a JPEG. */
-    private fun drawDisplay(container: AppContainer, systolic: Int, diastolic: Int, pulse: Int): File {
-        val width = 1200
-        val height = 1600
+    private fun drawDisplay(
+        container: AppContainer,
+        systolic: Int,
+        diastolic: Int,
+        pulse: Int,
+        width: Int = 1200,
+        height: Int = 1600,
+    ): File {
         val bitmap = createBitmap(width, height)
         val canvas = Canvas(bitmap)
+        canvas.scale(width / 1200f, height / 1600f)
         canvas.drawColor(Color.rgb(235, 235, 235))
         val panel = Paint().apply { color = Color.rgb(176, 190, 170) }
         canvas.drawRoundRect(150f, 200f, 1050f, 1400f, 40f, 40f, panel)

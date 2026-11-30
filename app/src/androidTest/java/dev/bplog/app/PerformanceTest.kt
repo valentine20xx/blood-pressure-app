@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import dev.bplog.app.data.photo.FilePhotoStore
 import dev.bplog.app.debug.DebugTools
 import dev.bplog.app.ui.TestTags
 import kotlinx.coroutines.runBlocking
@@ -21,7 +22,8 @@ import org.junit.runner.RunWith
 import kotlin.test.assertTrue
 
 /**
- * SC-004: with 10,000 readings, History and Summary each appear within 1 s of being opened.
+ * SC-004 (and 002 SC-005): with 10,000 readings, 1,000 of them with photos, History and Summary
+ * each appear within 1 s of being opened.
  * Measured as switching tabs in a running app (cold app start is not part of "opening").
  */
 @RunWith(AndroidJUnit4::class)
@@ -35,11 +37,15 @@ class PerformanceTest {
     @Before
     fun seed() = runBlocking {
         container.database.clearAllTables()
-        DebugTools.seed(container, count = 10_000, spanDays = 5_000)
+        // Feature 002 SC-005: 1,000 of them with photos, half of those without values.
+        DebugTools.seed(container, count = 10_000, spanDays = 5_000, withPhotos = true)
     }
 
     @After
-    fun clear() = container.database.clearAllTables()
+    fun clear() {
+        container.database.clearAllTables()
+        FilePhotoStore.photosDir(ApplicationProvider.getApplicationContext()).deleteRecursively()
+    }
 
     private fun measure(block: () -> Unit, done: () -> Boolean): Long {
         val start = SystemClock.elapsedRealtime()
