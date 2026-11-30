@@ -127,7 +127,7 @@ fun HistoryRoot(
     HistoryScreen(
         state = state,
         snackbarHostState = snackbarHostState,
-        debugItems = DebugTools.items.map { it.label },
+//        debugItems = DebugTools.items.map { it.label },
         onAction = { action ->
             when (action) {
                 HistoryAction.OnAddClick -> onAddReading()

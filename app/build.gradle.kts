@@ -117,7 +117,7 @@ dependencies {
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
 
-    androidTestImplementation(platform(libs.androidx.compose.bom))
+//    androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.core)
     androidTestImplementation(libs.androidx.test.runner)
@@ -125,6 +125,6 @@ dependencies {
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.espresso.intents)
     androidTestImplementation(libs.androidx.room.testing)
-    androidTestImplementation(libs.kotlin.test)
-    androidTestImplementation(libs.kotlinx.coroutines.test)
+//    androidTestImplementation(libs.kotlin.test)
+//    androidTestImplementation(libs.kotlinx.coroutines.test)
 }

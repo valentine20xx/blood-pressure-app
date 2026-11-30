@@ -1,5 +1,4 @@
 # Gradle files
-# Gradle / build output
 .gradle/
 build/
 out/
@@ -12,7 +11,6 @@ out/
 local.properties
 
 # Log/OS Files
-*.log
 
 # Android Studio generated files and folders
 captures/
@@ -25,7 +23,6 @@ output-metadata.json
 # IntelliJ
 .idea/
 *.iml
-.idea/
 misc.xml
 deploymentTargetDropDown.xml
 render.experimental.xml

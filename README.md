@@ -4,11 +4,17 @@ A private, offline Android app for logging home blood pressure readings.
 
 - **Record** systolic and diastolic pressure (mmHg), with optional pulse, arm, body position and
   a note. The time defaults to now and invalid values are rejected, never changed.
+- **Photo of the monitor**: take a photo of the display (or choose an existing image) and save
+  the reading without typing anything. With a photo, every field is optional. Later, open the
+  photo full screen, zoom in, and type the values.
 - **Review** your history, newest first, with each reading labelled using the 2023 European
-  Society of Hypertension (ESH) categories. Edit, delete with undo, or delete all data.
+  Society of Hypertension (ESH) categories. Readings without values are marked "Values not
+  entered" and have no category. Edit, delete with undo, or delete all data.
 - **Summary**: averages for the last 7, 30 or 90 days or all time, a trend chart and how many
-  readings fall into each category.
+  readings fall into each category. Readings without values are left out, and the summary
+  says how many.
 - **Export** a date range to a CSV file you can save or share, for example with your doctor.
+  The file says which readings have a photo; the photos themselves stay on your phone.
 - **Reminders** at the times and weekdays you choose. Tapping one opens the add-reading form.
 
 Categories are for information only and are not a diagnosis.
@@ -23,6 +29,13 @@ Categories are for information only and are not a diagnosis.
   device-to-device transfer.
 - The app asks for notification permission only when you create your first reminder, and
   offers optional "precise reminders" so reminders aren't delayed.
+- The app asks for camera access only the first time you tap **Take photo**. The camera runs
+  inside the app, so no other app sees the photo. Choosing an existing image uses the system
+  photo picker and needs no permission.
+- Photos are kept in the app's private storage, never in your gallery. Each one is saved as a
+  new, upright copy (at most 2048 pixels) without location or device information. Photos are
+  excluded from cloud backup like the readings, and are deleted with their reading or with
+  "Delete all data".
 
 These rules come from the project constitution, [.specify/memory/constitution.md](.specify/memory/constitution.md).
 
@@ -55,12 +68,15 @@ These rules come from the project constitution, [.specify/memory/constitution.md
 ./gradlew :app:installDebug
 ```
 
-The instrumented tests need a running emulator or device. Debug builds have two extra items in
-the History ⋮ menu that add sample data (20 readings, or 10,000 for performance checks); they
-are not in release builds.
+The instrumented tests need a running emulator or device. The camera tests use the emulator's
+virtual back camera and are skipped on devices without a camera. Debug builds have two extra
+items in the History ⋮ menu that add sample data (20 readings plus 5 with drawn monitor
+photos, or 10,000 readings of which 1,000 have photos, for performance checks); they are not
+in release builds.
 
-The full validation guide, including privacy checks and manual scenarios, is in
-[specs/001-bp-reading-log/quickstart.md](specs/001-bp-reading-log/quickstart.md).
+The full validation guides, including privacy checks and manual scenarios, are in
+[specs/001-bp-reading-log/quickstart.md](specs/001-bp-reading-log/quickstart.md) and
+[specs/002-reading-photo/quickstart.md](specs/002-reading-photo/quickstart.md) (photos).
 
 ## Release builds
 
@@ -94,5 +110,7 @@ Play Store upload, because it can't be changed afterwards.
   - `ui/`: Jetpack Compose screens, one ViewModel each.
   - `reminders/`: alarms, notification, receivers.
   - `export/`: saving and sharing CSV files.
-- `specs/001-bp-reading-log/`: the specification, plan, research, data model, contracts and
-  task list this app was built from (Spec Kit).
+  - `data/photo/`: storing photos (upright, scaled, without metadata) in private storage.
+  - `ui/camera/`: the in-app camera screen.
+- `specs/001-bp-reading-log/` and `specs/002-reading-photo/`: the specifications, plans,
+  research, data models, contracts and task lists this app was built from (Spec Kit).
