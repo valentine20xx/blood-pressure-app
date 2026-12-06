@@ -42,6 +42,7 @@ class ReportPaginatorTest {
         categoriesHeading = labels.categoriesHeading,
         categories = categories,
         categoryNote = labels.categoryNote,
+        pageOf = labels.pageOf,
     )
 
     private val chart = ReportChart(
@@ -67,7 +68,10 @@ class ReportPaginatorTest {
 
     private val categories = listOf(ReportCategoryLine("Optimal", 10), ReportCategoryLine("Grade 1 hypertension", 5))
 
-    private fun ReportPage.texts() = items.filterIsInstance<ReportItem.Text>()
+    /** Body texts, without the footer. */
+    private fun ReportPage.texts() = items.filterIsInstance<ReportItem.Text>().filter { it.style != ReportTextStyle.FOOTER }
+
+    private fun ReportPage.footer() = items.filterIsInstance<ReportItem.Text>().filter { it.style == ReportTextStyle.FOOTER }
 
     /** The page index and item of each row's first cell, in document order. */
     private fun ReportDocument.rowStarts(): List<Pair<Int, ReportItem.Text>> =
@@ -243,6 +247,52 @@ class ReportPaginatorTest {
             }
             assertTrue(x >= ReportLayout.MARGIN && x + w <= right + 0.01f, "x out of bounds: $item")
             assertTrue(top >= ReportLayout.MARGIN && top + h <= ReportPaginator.BOTTOM + 0.01f, "y out of bounds: $item")
+        }
+    }
+
+    // User story 3: every page can be read on its own (FR-014, FR-015, SC-005; research D9).
+
+    @Test
+    fun everyPageHasTheTitlePeriodAndPageNOfM() {
+        val doc = paginator.paginate(content((1..200).map { row(it) }, chartSections = listOf(bpSection, emptyPulse), categories = categories))
+        val total = doc.pages.size
+        assertTrue(total > 3)
+        doc.pages.forEachIndexed { i, page ->
+            val footer = page.footer()
+            assertEquals(
+                listOf("${labels.title} · 1 Nov 2026 – 30 Nov 2026", "Page ${i + 1} of $total"),
+                footer.map { it.text },
+                "Footer of page ${i + 1}",
+            )
+            val pageNumber = footer[1]
+            val right = pageNumber.x + measurer.width(pageNumber.text, pageNumber.style)
+            assertEquals(ReportLayout.PAGE_WIDTH - ReportLayout.MARGIN, right, 0.01f, "Page number is right-aligned")
+            assertEquals(ReportLayout.PAGE_HEIGHT - ReportLayout.MARGIN - ReportTextStyle.FOOTER.lineHeight, pageNumber.top, 0.01f)
+        }
+    }
+
+    @Test
+    fun theFooterIsBelowEverythingElse() {
+        val doc = paginator.paginate(content((1..300).map { row(it, "a note that wraps over a couple of lines in the note column") }))
+        doc.pages.forEach { page ->
+            val footerTop = page.footer().minOf { it.top }
+            val lowest = page.texts().maxOf { it.top + it.style.lineHeight }
+            assertTrue(lowest <= footerTop, "Content runs into the footer")
+        }
+    }
+
+    @Test
+    fun nothingIsOutsideTheMarginsForAnyNumberOfRows() {
+        val longNote = (1..100).joinToString(" ") { "word" }
+        for (rows in listOf(1, 45, 46, 1000)) {
+            val doc = paginator.paginate(content((1..rows).map { row(it, if (it % 7 == 0) longNote else "") }))
+            doc.pages.forEachIndexed { index, page ->
+                page.items.filterIsInstance<ReportItem.Text>().forEach { t ->
+                    assertTrue(t.x >= ReportLayout.MARGIN && t.x + measurer.width(t.text, t.style) <= ReportLayout.PAGE_WIDTH - ReportLayout.MARGIN + 0.01f, "$rows rows, page ${index + 1}: $t")
+                    assertTrue(t.top >= ReportLayout.MARGIN && t.top + t.style.lineHeight <= ReportLayout.PAGE_HEIGHT - ReportLayout.MARGIN + 0.01f, "$rows rows, page ${index + 1}: $t")
+                }
+            }
+            assertEquals((1..rows).map { "row-$it" }, doc.rowStarts().map { it.second.text })
         }
     }
 }

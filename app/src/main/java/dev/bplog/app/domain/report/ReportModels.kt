@@ -131,6 +131,8 @@ data class ReportContent(
     /** Lowest severity first; empty when no reading has values. */
     val categories: List<ReportCategoryLine> = emptyList(),
     val categoryNote: String = "",
+    /** "Page n of m" for the footer (FR-015). */
+    val pageOf: (page: Int, total: Int) -> String = { page, total -> "$page / $total" },
 )
 
 /** Fonts used in the PDF (research D8). Sizes in points. */

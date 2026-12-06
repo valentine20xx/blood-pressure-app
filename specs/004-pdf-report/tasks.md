@@ -163,16 +163,34 @@ off, every page has the footer, table pages repeat the headings.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T033 [P] [US3] Extend `test/domain/report/ReportPaginatorTest.kt`: footer with title, period and "Page n of m" on every page; headings at the top of every table page; no item outside the 36 pt margins on any page, for 1, 45, 46 and 1,000 rows and for 500-character notes (FR-014, FR-015, SC-005)
-- [ ] T034 [P] [US3] Extend `test/domain/report/ReportBuilderTest.kt`: " (UTC+02:00)" only when the reading's offset differs from the phone's zone at that instant, including a DST case; localized date formats for `Locale.US`, `Locale.GERMANY` and `Locale("ru")`; period and created-on texts (FR-018; data-model.md `ReportRequest.zone`, `ReportRequest.locale`)
+- [x] T033 [P] [US3] Extend `test/domain/report/ReportPaginatorTest.kt`: footer with title, period and "Page n of m" on every page; headings at the top of every table page; no item outside the 36 pt margins on any page, for 1, 45, 46 and 1,000 rows and for 500-character notes (FR-014, FR-015, SC-005)
+- [x] T034 [P] [US3] Extend `test/domain/report/ReportBuilderTest.kt`: " (UTC+02:00)" only when the reading's offset differs from the phone's zone at that instant, including a DST case; localized date formats for `Locale.US`, `Locale.GERMANY` and `Locale("ru")`; period and created-on texts (FR-018; data-model.md `ReportRequest.zone`, `ReportRequest.locale`)
 
 ### Implementation for User Story 3
 
-- [ ] T035 [US3] Add footers and repeated table headings, with the total page count filled in after pagination, in `main/domain/report/ReportPaginator.kt` (research D9)
-- [ ] T036 [US3] Add the zone offset rule and localized formats in `main/domain/report/ReportBuilder.kt` (research D7)
-- [ ] T037 [US3] Draw footers and thin grey row rules, and set the document's title and creator, in `main/data/report/PdfReportRenderer.kt` (contracts/pdf-report.md "File")
+- [x] T035 [US3] Add footers and repeated table headings, with the total page count filled in after pagination, in `main/domain/report/ReportPaginator.kt` (research D9)
+- [x] T036 [US3] Add the zone offset rule and localized formats in `main/domain/report/ReportBuilder.kt` (research D7)
+- [x] T037 [US3] Draw footers and thin grey row rules, and set the document's title and creator, in `main/data/report/PdfReportRenderer.kt` (contracts/pdf-report.md "File")
 
 **Checkpoint**: All user stories work on their own and together
+
+**US3 implementation notes (2026-12-06)**:
+- Footers are added after pagination, when the page count is known: title and period on the
+  left (shortened with "…" if they would reach the page number), "Page n of m" right-aligned,
+  in the 18 pt kept free since US1. `ReportContent.pageOf` carries the label.
+- The offset rule compares the reading's offset with the phone zone's offset at the same
+  instant, so it follows daylight saving time (Lagos shows "UTC+01:00" in July but not in
+  January when the phone is in Berlin). UTC is written "UTC+00:00". In the 92 pt date column
+  the offset wraps onto a second line.
+- Java formats US times with a narrow no-break space before "AM"; the test accepts it.
+- T037: `PdfDocument` has no API for a document title or creator and writes only
+  "Producer: Skia/PDF". contracts/pdf-report.md now says the file carries no metadata, which
+  also means nothing about the user is in its properties. Footers are ordinary text items and
+  the grey row rules came with US1, so the renderer needed no change.
+- Results: 347 unit tests pass (8 new); `ReportRenderTest` (5, now also checking "Page 1 of n")
+  and `ReportFlowTest` (3) pass on the emulator; lint 0 errors, no new warnings. A 120-reading
+  sample with readings from New York was printed with Ghostscript in grayscale at 100% on A4
+  and on Letter: nothing cut off, footers on every page, headings repeated, series told apart.
 
 ---
 

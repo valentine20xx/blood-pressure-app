@@ -4,6 +4,8 @@ import dev.bplog.app.domain.ReadingStats
 import dev.bplog.app.domain.model.Reading
 import dev.bplog.app.domain.model.ReadingSummary
 import dev.bplog.app.domain.util.Result
+import java.time.ZoneId
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
@@ -27,7 +29,7 @@ object ReportBuilder {
 
         val rows = inRange
             .sortedWith(compareByDescending<Reading> { it.measuredAt }.thenByDescending { it.id })
-            .map { row(it, labels, rowTimeFormat) }
+            .map { row(it, labels, rowTimeFormat, request.zone) }
 
         // The same calculation as the Summary screen, so the numbers match (research D4).
         val summary = ReadingStats.summarize(inRange)
@@ -47,6 +49,7 @@ object ReportBuilder {
                 categoriesHeading = labels.categoriesHeading,
                 categories = summary.categoryCounts.map { (category, count) -> ReportCategoryLine(labels.category(category), count) },
                 categoryNote = labels.categoryNote,
+                pageOf = labels.pageOf,
             ),
         )
     }
@@ -89,10 +92,22 @@ object ReportBuilder {
         )
     }
 
-    private fun row(r: Reading, labels: ReportLabels, timeFormat: DateTimeFormatter) = ReportRow(
+    /**
+     * The local time the reading was taken, in its own zone; with " (UTC±hh:mm)" when that
+     * offset differs from the phone's current zone at the same instant (research D7, FR-018).
+     */
+    private fun time(r: Reading, format: DateTimeFormatter, phoneZone: ZoneId): String {
+        val local = r.measuredAt.atZone(r.zoneId)
+        val text = local.format(format)
+        if (local.offset == phoneZone.rules.getOffset(r.measuredAt)) return text
+        val offset = if (local.offset == ZoneOffset.UTC) "+00:00" else local.offset.id
+        return "$text (UTC$offset)"
+    }
+
+    private fun row(r: Reading, labels: ReportLabels, timeFormat: DateTimeFormatter, phoneZone: ZoneId) = ReportRow(
         readingId = r.id,
         cells = listOf(
-            r.measuredAt.atZone(r.zoneId).format(timeFormat),
+            time(r, timeFormat, phoneZone),
             r.systolic?.toString().orEmpty(),
             r.diastolic?.toString().orEmpty(),
             r.pulse?.toString().orEmpty(),

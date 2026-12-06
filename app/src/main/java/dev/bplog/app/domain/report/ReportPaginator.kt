@@ -100,7 +100,24 @@ class ReportPaginator(private val measurer: TextMeasurer) {
         }
         pages += page.build()
 
-        return ReportDocument(PAGE_WIDTH, PAGE_HEIGHT, pages)
+        // Footers last, once the number of pages is known (FR-015).
+        val footerLeft = "${content.title} · ${content.periodText}"
+        val withFooters = pages.mapIndexed { i, p -> ReportPage(p.items + footer(footerLeft, content.pageOf(i + 1, pages.size))) }
+        return ReportDocument(PAGE_WIDTH, PAGE_HEIGHT, withFooters)
+    }
+
+    /** Title and period on the left, "Page n of m" on the right, in the space kept free. */
+    private fun footer(left: String, pageText: String): List<ReportItem> {
+        val style = ReportTextStyle.FOOTER
+        val top = PAGE_HEIGHT - MARGIN - style.lineHeight
+        val pageWidth = measurer.width(pageText, style)
+        val leftWidth = CONTENT_WIDTH - pageWidth - FOOTER_GAP
+        // A very long period is shortened rather than run into the page number.
+        val leftText = wrap(left, leftWidth, style).let { lines -> if (lines.size > 1) lines.first() + " …" else left }
+        return listOf(
+            ReportItem.Text(MARGIN, top, leftText, style),
+            ReportItem.Text(PAGE_WIDTH - MARGIN - pageWidth, top, pageText, style),
+        )
     }
 
     /** Legend entries flowed left to right, wrapping to a new row when the width is used up. */
@@ -221,6 +238,7 @@ class ReportPaginator(private val measurer: TextMeasurer) {
         const val FOOTER_SPACE = 18f
         const val BOTTOM = PAGE_HEIGHT - MARGIN - FOOTER_SPACE
 
+        const val FOOTER_GAP = 12f
         const val CHART_HEIGHT = 170f
         const val SECTION_GAP = 12f
         const val HEADING_GAP = 4f

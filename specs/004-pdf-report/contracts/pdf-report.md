@@ -11,8 +11,9 @@ what a reader can rely on, so tests can check it.
 - Name: `bp-log-report_<from>_<to>.pdf`, dates as `yyyy-MM-dd` (FR-005).
 - Pages 595 × 792 pt, portrait, 36 pt margins (D2).
 - Text is real text in the default system typeface (D1); colors are black and greys only (D8).
-- No password, no attachments, no images of photos (FR-013), no metadata beyond the title
-  "Blood pressure report" and the creator "BP Log".
+- No password, no attachments, no images of photos (FR-013). No document metadata: the
+  framework's `PdfDocument` can't set a title or creator and writes only "Producer: Skia/PDF",
+  so nothing about the user or the device is in the file's properties.
 
 ## Every page
 

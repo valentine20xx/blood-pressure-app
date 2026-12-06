@@ -143,6 +143,8 @@ class ReportRenderTest {
         assertTrue("ESH thresholds 140/90" in page1)
         content.categories.forEach { assertTrue(it.label in page1, "Missing category ${it.label}") }
         assertTrue("not a diagnosis" in page1.replace("\n", " "))
+        val pages = openPdf { it.pageCount }
+        assertTrue("Page 1 of $pages" in page1, "Footer missing on page 1")
     }
 
     @Test

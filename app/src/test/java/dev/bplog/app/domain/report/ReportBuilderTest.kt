@@ -271,4 +271,53 @@ class ReportBuilderTest {
         assertEquals(ChartBucket.DAY, content.chartSections[0].chart!!.bucket)
         assertEquals("Each point is a daily average.", content.chartSections[0].caption)
     }
+
+    // User story 3: times in their own zone, the offset when it differs, the phone's formats
+    // (FR-018; data-model.md ReportRequest.zone, ReportRequest.locale).
+
+    @Test
+    fun aReadingFromAnotherOffsetShowsIt() {
+        val london = reading("2026-07-10T08:05:00Z", zone = ZoneId.of("Europe/London")) // +01:00, phone +02:00
+        val paris = reading("2026-07-11T08:05:00Z", zone = ZoneId.of("Europe/Paris")) // same offset as Berlin
+        val rows = build(listOf(london, paris), request(LocalDate.of(2026, 7, 1), LocalDate.of(2026, 7, 31))).rows
+        assertEquals("11.07.26, 10:05", rows[0].cells[0])
+        assertEquals("10.07.26, 09:05 (UTC+01:00)", rows[1].cells[0])
+    }
+
+    @Test
+    fun theOffsetRuleFollowsDaylightSavingTime() {
+        // Lagos is always +01:00: the same as Berlin in winter, an hour behind in summer.
+        val lagos = ZoneId.of("Africa/Lagos")
+        val winter = reading("2026-01-15T08:00:00Z", zone = lagos)
+        val summer = reading("2026-07-15T08:00:00Z", zone = lagos)
+        val rows = build(listOf(winter, summer), request(LocalDate.of(2026, 1, 1), LocalDate.of(2026, 12, 31))).rows
+        assertEquals("15.07.26, 09:00 (UTC+01:00)", rows[0].cells[0])
+        assertEquals("15.01.26, 09:00", rows[1].cells[0])
+    }
+
+    @Test
+    fun utcIsWrittenAsPlusZero() {
+        val utc = reading("2026-11-10T08:05:00Z", zone = ZoneId.of("UTC"))
+        assertEquals("10.11.26, 08:05 (UTC+00:00)", build(listOf(utc)).rows.single().cells[0])
+    }
+
+    @Test
+    fun datesFollowThePhonesLocale() {
+        val r = reading("2026-11-10T08:05:00Z")
+        val us = build(listOf(r), request(locale = Locale.US))
+        assertTrue(us.rows.single().cells[0].matches(Regex("11/10/26, 9:05[ \\u202F]AM")), us.rows.single().cells[0])
+        assertEquals("Nov 1, 2026 – Nov 30, 2026", us.periodText)
+
+        val ru = build(listOf(r), request(locale = Locale.forLanguageTag("ru")))
+        assertEquals("10.11.2026, 09:05", ru.rows.single().cells[0])
+
+        val de = build(listOf(r), request(locale = Locale.GERMANY))
+        assertEquals("10.11.26, 09:05", de.rows.single().cells[0])
+        assertEquals("Created on 06.12.2026, 11:00", de.createdText)
+    }
+
+    @Test
+    fun thePageLabelComesFromTheLabels() {
+        assertEquals("Page 2 of 5", build(listOf(reading("2026-11-10T08:05:00Z"))).pageOf(2, 5))
+    }
 }
