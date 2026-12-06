@@ -409,4 +409,56 @@ class BackupViewModelTest {
         advanceUntilIdle()
         assertEquals(listOf(FakeBackupRepository.STAGED), repository.discarded)
     }
+
+    // --- Privacy (user story 3; FR-016a, research B11) ---
+
+    @Test
+    fun aRecreatedViewModelStartsWithEmptyPasswordFields() = runTest {
+        val first = viewModel()
+        first.onAction(BackupAction.OnBackUpClick)
+        first.onAction(BackupAction.OnPasswordChange("typed-before-process-death"))
+
+        val recreated = viewModel()
+        assertNull(recreated.state.value.passwordDialog)
+        assertNull(recreated.state.value.restorePassword)
+        assertTrue(recreated.state.value.toString().contains("typed-before").not())
+    }
+
+    @Test
+    fun theViewModelTakesNoSavedStateHandle() {
+        // Nothing typed into a password field can end up in saved instance state.
+        val parameters = BackupViewModel::class.java.constructors.flatMap { it.parameterTypes.toList() }
+        assertTrue(parameters.none { it.name == "androidx.lifecycle.SavedStateHandle" }, "$parameters")
+    }
+
+    @Test
+    fun manyWrongPasswordsNeverDiscardCommitOrDeleteAnything() = runTest {
+        repository.stageResults = listOf(Result.Error(BackupError.WrongPassword))
+        val vm = viewModel()
+        vm.pickAndUnlock("wrong-0")
+        repeat(19) { i ->
+            vm.onAction(BackupAction.OnRestorePasswordChange("wrong-${i + 1}"))
+            vm.onAction(BackupAction.OnRestorePasswordConfirm)
+        }
+
+        assertEquals(20, repository.staged.size)
+        assertEquals(1, repository.checked.size)
+        assertTrue(repository.discarded.isEmpty())
+        assertTrue(repository.committed.isEmpty())
+        assertNotNull(vm.state.value.restorePassword, "still asking")
+        assertTrue(repository.passwords.all { pw -> pw.all { it == '\u0000' } }, "every attempt's password is cleared")
+    }
+
+    @Test
+    fun dismissingTheRestorePasswordForgetsTheFile() = runTest {
+        val vm = viewModel()
+        vm.onAction(BackupAction.OnRestoreClick)
+        vm.events.first()
+        vm.onAction(BackupAction.OnBackupPicked("content://downloads/backup.bplog"))
+        vm.onAction(BackupAction.OnRestorePasswordChange("abcdefgh"))
+        vm.onAction(BackupAction.OnRestorePasswordDismiss)
+        assertNull(vm.state.value.restorePassword)
+        vm.onAction(BackupAction.OnRestorePasswordConfirm)
+        assertTrue(repository.staged.isEmpty())
+    }
 }

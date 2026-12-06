@@ -35,6 +35,8 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.SecureFlagPolicy
 import dev.bplog.app.R
 import dev.bplog.app.domain.backup.BackupCounts
 import dev.bplog.app.ui.TestTags
@@ -47,6 +49,8 @@ fun RestorePasswordDialog(state: RestorePasswordState, onAction: (BackupAction) 
     val error = state.error?.asString()
     AlertDialog(
         onDismissRequest = { onAction(BackupAction.OnRestorePasswordDismiss) },
+        // No screenshots, screen recording or recents preview while a password is on screen (T041).
+        properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = { Text(stringResource(R.string.restore_password_title), modifier = Modifier.semantics { heading() }) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {

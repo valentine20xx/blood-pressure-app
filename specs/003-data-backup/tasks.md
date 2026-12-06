@@ -233,20 +233,20 @@ changed byte is refused (spec US3).
 
 ### Tests for User Story 3 (write first, see them fail)
 
-- [ ] T039 [P] [US3] Write `app/src/androidTest/java/dev/bplog/app/data/BackupPrivacyTest.kt`:
+- [X] T039 [P] [US3] Write `app/src/androidTest/java/dev/bplog/app/data/BackupPrivacyTest.kt`:
   - 100 backups with random data and passwords (test iteration count): none contains any reading value as text, the note text, a zone id, `JFIF`, `Exif` or the JPEG start marker `FF D8 FF` after the header;
   - 100 single-byte changes at random positions are all refused with `WrongPassword` or `Damaged`, and data is unchanged (SC-007; contracts/backup-file.md guarantees 1–2).
-- [ ] T040 [P] [US3] Extend `BackupViewModelTest.kt`:
+- [X] T040 [P] [US3] Extend `BackupViewModelTest.kt`:
   - the password text never reaches `SavedStateHandle` or any log, and a recreated ViewModel starts with empty fields (FR-016a, B11);
   - many wrong passwords never delete the file or data.
 
 ### Implementation for User Story 3
 
-- [ ] T041 [US3] Harden `PasswordDialog.kt` and `BackupViewModel.kt` until T040 passes:
+- [X] T041 [US3] Harden `PasswordDialog.kt` and `BackupViewModel.kt` until T040 passes:
   - the password is held as `CharArray` and cleared on dismiss and after use;
   - the field text isn't saved by `rememberSaveable`;
   - `FLAG_SECURE` is set on the backup screen while a password dialog is shown, so the screenshot and recents preview are blank.
-- [ ] T042 [US3] Run T039–T040 and quickstart.md "Privacy checks" 1–6 by hand, including `strings -n 6` on a real backup and the one-byte change
+- [X] T042 [US3] Run T039–T040 and quickstart.md "Privacy checks" 1–6 by hand, including `strings -n 6` on a real backup and the one-byte change
 
 **Checkpoint**: All three stories work and the privacy promises are tested.
 
@@ -373,6 +373,49 @@ changed byte is refused (spec US3).
   - The test backups were removed from the emulator's Downloads and the app data cleared.
 - **Not checked by hand**: `am kill` during "Restoring…" (quickstart US2 step 8). It is covered
   by the interrupted-restore test, not run by hand.
+
+## Implementation Notes (US3, 2026-12-06)
+
+- **Test results**: 281 unit tests and 116 instrumented tests pass, run on the emulator only.
+  The phone `RF8M722FR5W` was connected and authorized but deliberately not used. Lint: 0
+  errors.
+- **T039 deviation**: the task asked to search the file for the 3-byte JPEG start marker
+  `FF D8 FF`. Ciphertext is random, so those 3 bytes appear by chance in about 0.6% of 100 KB
+  files, roughly a 45% chance across 100 backups with photos. The test instead checks that the
+  photo's first 16 bytes (start marker plus JFIF header) and a 32-byte slice from its middle
+  never appear, plus `JFIF`, `Exif`, `"systolic":<value>`, `"diastolic":<value>`, zone ids,
+  note texts, entry names and the photo file name. None can match by chance.
+- **T039 results**: 100 random backups revealed nothing. 100 single-byte changes were all
+  refused (WrongPassword, Damaged, NotABackup or NewerVersion), and the stored rows, photo
+  files and staging stayed unchanged. 20 wrong passwords left the file byte-identical and the
+  data unchanged.
+- **T040**:
+  - A recreated ViewModel starts with no password dialogs.
+  - `BackupViewModel` has no `SavedStateHandle` parameter (checked by reflection).
+  - 20 wrong passwords never discard, commit or delete, and every attempt's password array is
+    cleared.
+  - Dismissing the restore password dialog forgets the chosen file.
+  - New `BackupSourceHygieneTest` fails if any backup source logs, prints, uses
+    `rememberSaveable` or uses `SavedStateHandle`.
+- **T041**:
+  - Both password dialogs use `DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)`.
+    The flag goes on the dialog's own window, the only one holding a password; the screen
+    behind it shows no secret.
+  - `BackupFlowTest.passwordDialogsBlockScreenshots` reads `FLAG_SECURE` from both dialogs'
+    windows.
+  - The password was already held as `CharArray` and cleared after each use.
+- **Manual checks** (T042, quickstart "Privacy checks"):
+  - A screenshot with the backup password dialog open shows the dialog as a black box.
+  - A saved backup of 731 bytes: `strings -n 6` shows only `BPLOGBAK` and random fragments.
+  - One byte flipped at offset 365 and pushed back as `damaged-copy.bplog`; restoring it with
+    the right password gave "This backup is damaged and can't be restored." and the data
+    stayed.
+  - `dumpsys netstats detail` has no records for BP Log's UID (10258).
+  - The test files were removed from Downloads and the app data cleared.
+- **Not checked**:
+  - Privacy check 1 (`aapt2` on a release APK) waits for the polish release build.
+  - Privacy check 6 (watching staging during "Checking backup…") is covered by the device
+    tests, which assert staging is empty after cancel, failure and commit.
 
 ## Dependencies & Execution Order
 

@@ -16,7 +16,15 @@ import androidx.test.core.app.ApplicationProvider
 import dev.bplog.app.BpLogApplication
 import dev.bplog.app.data.backup.AndroidBackupRepository
 import kotlinx.coroutines.runBlocking
+import android.view.View
+import android.view.WindowManager
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.test.espresso.Espresso
+import androidx.test.espresso.UiController
+import androidx.test.espresso.ViewAction
+import androidx.test.espresso.matcher.RootMatchers
+import androidx.test.espresso.matcher.ViewMatchers
+import org.hamcrest.Matcher
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.Intents.intended
 import androidx.test.espresso.intent.Intents.intending
@@ -220,6 +228,41 @@ class BackupFlowTest {
         compose.onNodeWithTag(TestTags.RESTORE).performClick()
         waitForText("isn’t a BP Log backup")
         assertTrue(data.stored().size == 1)
+        backupFile.delete()
+    }
+
+    // --- Privacy (user story 3): password dialogs can't be captured (T041) ---
+
+    /** The window flags of the dialog that is showing. */
+    private fun dialogWindowFlags(): Int {
+        var flags = 0
+        Espresso.onView(ViewMatchers.isRoot()).inRoot(RootMatchers.isDialog()).perform(
+            object : ViewAction {
+                override fun getConstraints(): Matcher<View> = ViewMatchers.isRoot()
+                override fun getDescription() = "read the dialog window's flags"
+                override fun perform(uiController: UiController, view: View) {
+                    flags = (view.rootView.layoutParams as WindowManager.LayoutParams).flags
+                }
+            },
+        )
+        return flags
+    }
+
+    @Test
+    fun passwordDialogsBlockScreenshots() {
+        data.seed(128, 82, ago = 2, unit = HOURS)
+        makeBackup()
+        answerOpenDocumentWithTheBackup()
+        openBackupScreen()
+
+        compose.onNodeWithTag(TestTags.BACKUP_SAVE).performClick()
+        compose.waitForIdle()
+        assertTrue(dialogWindowFlags() and WindowManager.LayoutParams.FLAG_SECURE != 0, "backup password dialog")
+        Espresso.pressBack()
+
+        compose.onNodeWithTag(TestTags.RESTORE).performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag(TestTags.RESTORE_PASSWORD).fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(dialogWindowFlags() and WindowManager.LayoutParams.FLAG_SECURE != 0, "restore password dialog")
         backupFile.delete()
     }
 }
