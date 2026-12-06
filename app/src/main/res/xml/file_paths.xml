@@ -4,4 +4,6 @@
     <cache-path name="exports" path="exports/" />
     <!-- Shared backups (feature 003, research B4). -->
     <cache-path name="backup" path="backup/" />
+    <!-- Shared PDF reports (feature 004, research D10). -->
+    <cache-path name="report" path="report/" />
 </paths>

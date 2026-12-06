@@ -37,6 +37,7 @@ import dev.bplog.app.ui.backup.BackupRoot
 import dev.bplog.app.ui.camera.CapturePhotoRoot
 import dev.bplog.app.ui.entry.EditReadingRoot
 import dev.bplog.app.ui.export.ExportRoot
+import dev.bplog.app.ui.report.ReportRoot
 import dev.bplog.app.ui.history.HistoryRoot
 import dev.bplog.app.ui.reminders.RemindersRoot
 import dev.bplog.app.ui.summary.SummaryRoot
@@ -134,6 +135,9 @@ fun BpLogNavHost(
                     onOpenBackup = dropUnlessResumed {
                         navController.navigate(BackupRoute) { launchSingleTop = true }
                     },
+                    onOpenReport = dropUnlessResumed {
+                        navController.navigate(ReportRoute) { launchSingleTop = true }
+                    },
                     showSavedMessage = saved,
                     onSavedMessageShown = { handle[KEY_READING_SAVED] = false },
                     pendingDeleteId = deleteId,
@@ -155,6 +159,9 @@ fun BpLogNavHost(
             }
             composable<ExportRoute> {
                 ExportRoot(onBack = dropUnlessResumed { navController.popBackStack() })
+            }
+            composable<ReportRoute> {
+                ReportRoot(onBack = dropUnlessResumed { navController.popBackStack() })
             }
             composable<EditReadingRoute> { entry ->
                 val captured by entry.savedStateHandle.getStateFlow<String?>(KEY_CAPTURED_PHOTO, null)

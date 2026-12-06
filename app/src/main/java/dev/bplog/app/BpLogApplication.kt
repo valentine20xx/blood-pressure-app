@@ -13,5 +13,6 @@ class BpLogApplication : Application() {
         ReminderNotifications.createChannel(this)
         container.sweepOrphanPhotos()
         container.cleanBackupLeftovers()
+        container.cleanReportLeftovers()
     }
 }

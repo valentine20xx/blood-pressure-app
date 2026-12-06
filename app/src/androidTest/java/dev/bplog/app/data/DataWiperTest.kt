@@ -55,6 +55,9 @@ class DataWiperTest {
         File(backupShare, "bp-log-backup_2026-12-06.bplog").writeText("x")
         val staging = File(context.noBackupFilesDir, "restore-staging").apply { mkdirs() }
         File(staging, "readings.json").writeText("[]")
+        // Feature 004: shared PDF reports (FR-021).
+        val reportShare = File(context.cacheDir, "report").apply { mkdirs() }
+        File(reportShare, "bp-log-report_2026-11-01_2026-11-30.pdf").writeText("x")
 
         var cleanupRan = false
         val wiper = DeviceDataWiper(db, context)
@@ -68,6 +71,7 @@ class DataWiperTest {
         assertFalse(camera.exists())
         assertFalse(backupShare.exists())
         assertFalse(staging.exists())
+        assertFalse(reportShare.exists())
         assertTrue(cleanupRan)
     }
 }

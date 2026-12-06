@@ -1,0 +1,147 @@
+package dev.bplog.app.domain.report
+
+import dev.bplog.app.domain.model.Arm
+import dev.bplog.app.domain.model.ExportRequest
+import dev.bplog.app.domain.model.PhotoRef
+import dev.bplog.app.domain.model.Position
+import dev.bplog.app.domain.model.Reading
+import dev.bplog.app.domain.util.Result
+import dev.bplog.app.fakes.testReportLabels
+import org.junit.Test
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+
+/**
+ * specs/004-pdf-report contracts/domain-api.md "ReportBuilder", user story 1: range, rows and
+ * counts (data-model.md ReportRow, ReportContent.rows, ReportContent.totalCount,
+ * ReportRequest.range).
+ */
+class ReportBuilderTest {
+
+    private val berlin = ZoneId.of("Europe/Berlin")
+    private val labels = testReportLabels()
+    private var nextId = 1L
+
+    private fun reading(
+        at: String,
+        systolic: Int? = 120,
+        diastolic: Int? = 80,
+        pulse: Int? = null,
+        zone: ZoneId = berlin,
+        arm: Arm? = null,
+        position: Position? = null,
+        note: String? = null,
+        photo: Boolean = false,
+        id: Long = nextId++,
+    ) = Reading(
+        id = id, systolic = systolic, diastolic = diastolic, pulse = pulse,
+        measuredAt = Instant.parse(at), zoneId = zone, arm = arm, position = position, note = note,
+        createdAt = Instant.parse(at), updatedAt = Instant.parse(at),
+        photo = if (photo) PhotoRef("3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg") else null,
+    )
+
+    private fun request(
+        from: LocalDate = LocalDate.of(2026, 11, 1),
+        to: LocalDate = LocalDate.of(2026, 11, 30),
+        locale: Locale = Locale.GERMANY,
+    ) = ReportRequest(ExportRequest(from, to), Instant.parse("2026-12-06T10:00:00Z"), berlin, locale)
+
+    private fun build(readings: List<Reading>, request: ReportRequest = request()): ReportContent {
+        val result = ReportBuilder.build(readings, request, labels)
+        assertIs<Result.Success<ReportContent>>(result)
+        return result.data
+    }
+
+    @Test
+    fun readingsOutsideTheRangeAreLeftOut() {
+        val inside = reading("2026-11-10T08:00:00Z")
+        val before = reading("2026-10-31T08:00:00Z")
+        val after = reading("2026-12-01T08:00:00Z")
+        val content = build(listOf(before, inside, after))
+        assertEquals(listOf(inside.id), content.rows.map { it.readingId })
+        assertEquals(1, content.totalCount)
+    }
+
+    @Test
+    fun aReadingIsJudgedByItsDateInItsOwnZone() {
+        // 23:30 on 30 Nov in Lisbon is already 1 Dec in Berlin; it belongs to 30 Nov.
+        val lisbon = reading("2026-11-30T23:30:00Z", zone = ZoneId.of("Europe/Lisbon"))
+        assertEquals(listOf(lisbon.id), build(listOf(lisbon)).rows.map { it.readingId })
+    }
+
+    @Test
+    fun anEmptyRangeIsNothingToReport() {
+        val result = ReportBuilder.build(listOf(reading("2026-10-01T08:00:00Z")), request(), labels)
+        assertEquals(Result.Error(ReportError.NOTHING_TO_REPORT), result)
+    }
+
+    @Test
+    fun fromAfterToIsAnInvalidRange() {
+        val result = ReportBuilder.build(
+            listOf(reading("2026-11-10T08:00:00Z")),
+            request(from = LocalDate.of(2026, 11, 30), to = LocalDate.of(2026, 11, 1)),
+            labels,
+        )
+        assertEquals(Result.Error(ReportError.INVALID_RANGE), result)
+    }
+
+    @Test
+    fun rowsAreNewestFirstWithTiesByIdDescending() {
+        val old = reading("2026-11-02T08:00:00Z", id = 5)
+        val sameA = reading("2026-11-20T08:00:00Z", id = 7)
+        val sameB = reading("2026-11-20T08:00:00Z", id = 9)
+        val content = build(listOf(sameA, old, sameB))
+        assertEquals(listOf(9L, 7L, 5L), content.rows.map { it.readingId })
+    }
+
+    @Test
+    fun aFullReadingShowsEveryValueExactlyAsStored() {
+        val r = reading(
+            "2026-11-10T08:05:00Z", systolic = 141, diastolic = 91, pulse = 72,
+            arm = Arm.LEFT, position = Position.SITTING, note = "after coffee, = 2 cups", photo = true,
+        )
+        assertEquals(
+            listOf("10.11.26, 09:05", "141", "91", "72", "Grade 1 hypertension", "Left", "Sitting", "Yes", "after coffee, = 2 cups"),
+            build(listOf(r)).rows.single().cells,
+        )
+    }
+
+    @Test
+    fun missingValuesAreEmptyCellsNeverZero() {
+        val r = reading("2026-11-10T08:05:00Z", systolic = null, diastolic = null, photo = true)
+        assertEquals(
+            listOf("10.11.26, 09:05", "", "", "", "", "", "", "Yes", ""),
+            build(listOf(r)).rows.single().cells,
+        )
+    }
+
+    @Test
+    fun isolatedSystolicGetsItsFullLabel() {
+        val r = reading("2026-11-10T08:05:00Z", systolic = 165, diastolic = 85)
+        assertEquals("Isolated systolic hypertension, grade 2", build(listOf(r)).rows.single().cells[4])
+    }
+
+    @Test
+    fun headerTextsUseTheLabelsAndTheLocale() {
+        val content = build(listOf(reading("2026-11-10T08:05:00Z"), reading("2026-11-11T08:05:00Z", systolic = null, diastolic = null, photo = true)))
+        assertEquals("Blood pressure report", content.title)
+        assertEquals("01.11.2026 – 30.11.2026", content.periodText)
+        assertEquals("Created on 06.12.2026, 11:00", content.createdText)
+        assertEquals("2 readings", content.summaryLines.first())
+        assertEquals(2, content.totalCount)
+        assertEquals(labels.columns, content.columns)
+        assertEquals("Readings", content.tableHeading)
+    }
+
+    @Test
+    fun fileNameHasTheRange() {
+        assertEquals(
+            "bp-log-report_2026-11-01_2026-11-30.pdf",
+            ReportLayout.fileName(ExportRequest(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30))),
+        )
+    }
+}

@@ -74,6 +74,7 @@ sealed interface HistoryAction {
     data object OnAboutClick : HistoryAction
     data object OnExportClick : HistoryAction
     data object OnBackupClick : HistoryAction
+    data object OnReportClick : HistoryAction
 
     /** A debug-build menu item (index into DebugTools.items); handled by the Root composable. */
     data class OnDebugItemClick(val index: Int) : HistoryAction
@@ -131,7 +132,7 @@ class HistoryViewModel(
                 gone.photo?.let { viewModelScope.launch { photoStore.delete(it) } }
             }
             HistoryAction.OnMenuClick -> dialogs.update { it.copy(isMenuOpen = true) }
-            HistoryAction.OnMenuDismiss, HistoryAction.OnAboutClick, HistoryAction.OnExportClick, HistoryAction.OnBackupClick, is HistoryAction.OnDebugItemClick -> dialogs.update { it.copy(isMenuOpen = false) }
+            HistoryAction.OnMenuDismiss, HistoryAction.OnAboutClick, HistoryAction.OnExportClick, HistoryAction.OnBackupClick, HistoryAction.OnReportClick, is HistoryAction.OnDebugItemClick -> dialogs.update { it.copy(isMenuOpen = false) }
             HistoryAction.OnAddClick, is HistoryAction.OnReadingClick -> Unit
         }
     }

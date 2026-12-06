@@ -20,6 +20,8 @@ import dev.bplog.app.domain.DataWiper
 import dev.bplog.app.domain.ExportFileStore
 import dev.bplog.app.export.AndroidExportFileStore
 import dev.bplog.app.domain.ReadingLocalDataSource
+import dev.bplog.app.data.report.AndroidReportExporter
+import dev.bplog.app.domain.report.ReportExporter
 import dev.bplog.app.domain.ReminderLocalDataSource
 import dev.bplog.app.domain.ReminderScheduler
 import dev.bplog.app.reminders.AndroidReminderScheduler
@@ -66,6 +68,14 @@ class AppContainer(context: Context) {
     /** Back up & restore (feature 003). */
     val backupRepository: BackupRepository by lazy {
         AndroidBackupRepository(context, database, reminderScheduler, clock, appVersion = appVersion(context))
+    }
+
+    /** PDF reports (feature 004). */
+    val reportExporter: ReportExporter by lazy { AndroidReportExporter(context) }
+
+    /** Deletes reports left in the share folder (004 FR-021). */
+    fun cleanReportLeftovers() {
+        appScope.launch { reportExporter.cleanOld() }
     }
 
     /** Work that outlives a screen, such as the photo orphan sweep. */

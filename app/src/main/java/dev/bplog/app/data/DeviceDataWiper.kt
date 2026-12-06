@@ -51,6 +51,8 @@ class DeviceDataWiper(
             // Feature 003: shared backup files and restore staging (FR-017).
             File(appContext.cacheDir, BACKUP_SHARE_DIR).deleteRecursively()
             File(appContext.noBackupFilesDir, RESTORE_STAGING_DIR).deleteRecursively()
+            // Feature 004: shared PDF reports (FR-021).
+            File(appContext.cacheDir, REPORT_SHARE_DIR).deleteRecursively()
         }
         return Result.Success(Unit)
     }
@@ -64,5 +66,8 @@ class DeviceDataWiper(
 
         /** Folder in noBackupFilesDir where a restore is checked before it is applied (003 B7). */
         const val RESTORE_STAGING_DIR = "restore-staging"
+
+        /** Folder in cacheDir for PDF reports shared through the share sheet (004 research D10). */
+        const val REPORT_SHARE_DIR = "report"
     }
 }

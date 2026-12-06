@@ -26,6 +26,10 @@ object TestTags {
     const val REMOVE_PHOTO = "remove_photo"
     const val BACKUP_SAVE = "backup_save"
     const val BACKUP_SHARE = "backup_share"
+
+    // Feature 004: PDF report
+    const val REPORT_SAVE = "report_save"
+    const val REPORT_SHARE = "report_share"
     const val RESTORE = "restore"
     const val BACKUP_PASSWORD = "backup_password"
     const val BACKUP_PASSWORD_REPEAT = "backup_password_repeat"

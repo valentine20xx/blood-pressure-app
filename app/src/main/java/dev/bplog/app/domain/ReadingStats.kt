@@ -17,11 +17,17 @@ object ReadingStats {
             .sortedWith(compareBy<Reading> { it.measuredAt }.thenBy { it.id })
     }
 
-    fun summarize(readings: List<Reading>, period: Period, now: Instant): ReadingSummary {
+    fun summarize(readings: List<Reading>, period: Period, now: Instant): ReadingSummary =
+        summarize(inPeriod(readings, period, now))
+
+    /**
+     * Summary of exactly [readings], whatever their dates. The PDF report uses this so its
+     * numbers always match the Summary screen (specs/004-pdf-report research D4).
+     */
+    fun summarize(readings: List<Reading>): ReadingSummary {
         // Only readings with both values count (constitution II, specs/002-reading-photo P7).
-        val inPeriod = inPeriod(readings, period, now)
-        val selected = inPeriod.mapNotNull(::valuesOf)
-        val excluded = inPeriod.size - selected.size
+        val selected = readings.mapNotNull(::valuesOf)
+        val excluded = readings.size - selected.size
         if (selected.isEmpty()) return ReadingSummary.EMPTY.copy(excludedCount = excluded)
 
         val pulses = selected.mapNotNull { it.pulse }

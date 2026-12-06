@@ -295,4 +295,43 @@
     <string name="backup_problem_reminder_field">reminder at %1$s has an invalid %2$s</string>
     <string name="backup_problem_duplicate">%1$s appears twice</string>
     <string name="backup_problem_count">the number of %1$s doesn’t match the backup’s summary</string>
+
+    <!-- Feature 004: PDF report (specs/004-pdf-report contracts/ui-navigation.md, pdf-report.md) -->
+    <string name="report_menu">PDF report</string>
+    <string name="report_title">PDF report</string>
+    <string name="report_intro">A report with a summary, charts and every reading, to print or send to your doctor.</string>
+    <string name="report_privacy">The report contains your health data and is not password protected. Nothing leaves your phone until you choose where to save it or which app to send it with.</string>
+    <string name="report_save">Save to device</string>
+    <string name="report_share">Share</string>
+    <string name="report_share_title">Share blood pressure report</string>
+    <string name="report_saved">Report saved</string>
+    <string name="report_nothing">Nothing to report in this date range.</string>
+    <string name="report_progress">Creating report… page %1$d of %2$d</string>
+    <string name="report_progress_start">Creating report…</string>
+    <string name="report_cancel">Cancel</string>
+    <string name="report_error_unknown">The report couldn’t be created. Nothing was saved.</string>
+    <plurals name="report_count">
+        <item quantity="one">%1$d reading in this range</item>
+        <item quantity="other">%1$d readings in this range</item>
+    </plurals>
+    <!-- Text inside the PDF -->
+    <string name="report_doc_title">Blood pressure report</string>
+    <string name="report_doc_period">%1$s – %2$s</string>
+    <string name="report_doc_created">Created on %1$s</string>
+    <plurals name="report_doc_count">
+        <item quantity="one">%1$d reading</item>
+        <item quantity="other">%1$d readings</item>
+    </plurals>
+    <string name="report_doc_page">Page %1$d of %2$d</string>
+    <string name="report_col_time">Date and time</string>
+    <string name="report_col_sys">Sys</string>
+    <string name="report_col_dia">Dia</string>
+    <string name="report_col_pulse">Pulse</string>
+    <string name="report_col_category">Category</string>
+    <string name="report_col_arm">Arm</string>
+    <string name="report_col_position">Position</string>
+    <string name="report_col_photo">Photo</string>
+    <string name="report_col_note">Note</string>
+    <string name="report_doc_yes">Yes</string>
+    <string name="report_doc_table_heading">Readings</string>
 </resources>

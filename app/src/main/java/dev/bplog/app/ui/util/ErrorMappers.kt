@@ -8,6 +8,7 @@ import dev.bplog.app.domain.backup.BackupProblem
 import dev.bplog.app.domain.ReadingError
 import dev.bplog.app.domain.ReminderError
 import dev.bplog.app.domain.model.ExportError
+import dev.bplog.app.domain.report.ReportError
 import dev.bplog.app.domain.util.DataError
 
 fun DataError.toUiText(): UiText = when (this) {
@@ -81,4 +82,12 @@ fun BackupProblem.toUiText(): UiText = when (this) {
     is BackupProblem.InvalidReminderField -> UiText.StringResource(R.string.backup_problem_reminder_field, listOf(subject, field))
     is BackupProblem.DuplicateId -> UiText.StringResource(R.string.backup_problem_duplicate, listOf(subject))
     is BackupProblem.CountMismatch -> UiText.StringResource(R.string.backup_problem_count, listOf(what))
+}
+
+/** specs/004-pdf-report data-model.md "ReportError". */
+fun ReportError.toUiText(): UiText = when (this) {
+    ReportError.INVALID_RANGE -> UiText.StringResource(R.string.export_invalid_range)
+    ReportError.NOTHING_TO_REPORT -> UiText.StringResource(R.string.report_nothing)
+    ReportError.DISK_FULL -> UiText.StringResource(R.string.error_disk_full)
+    ReportError.UNKNOWN -> UiText.StringResource(R.string.report_error_unknown)
 }

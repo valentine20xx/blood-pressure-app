@@ -16,6 +16,8 @@ import dev.bplog.app.ui.export.ExportViewModel
 import dev.bplog.app.ui.history.HistoryViewModel
 import dev.bplog.app.ui.navigation.EditReadingRoute
 import dev.bplog.app.ui.reminders.RemindersViewModel
+import dev.bplog.app.ui.report.ReportViewModel
+import dev.bplog.app.ui.report.reportLabels
 import dev.bplog.app.ui.summary.SummaryViewModel
 
 /** The app's dependency container, reachable from ViewModel creation extras. */
@@ -56,6 +58,11 @@ object AppViewModelFactory {
         initializer {
             val c = appContainer()
             ExportViewModel(c.readingDataSource, c.exportFileStore, c.clock, c.zone)
+        }
+        initializer {
+            val c = appContainer()
+            val app = this[APPLICATION_KEY]!!
+            ReportViewModel(c.readingDataSource, c.reportExporter, { reportLabels(app) }, c.clock, c.zone)
         }
     }
 }

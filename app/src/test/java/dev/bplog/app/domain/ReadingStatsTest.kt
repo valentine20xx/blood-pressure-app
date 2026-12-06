@@ -188,4 +188,29 @@ class ReadingStatsTest {
 
     @Test
     fun emptySummaryExcludesNothing() = assertEquals(0, ReadingSummary.EMPTY.excludedCount)
+
+    // specs/004-pdf-report research D4: the report uses the same calculation without a period.
+
+    @Test
+    fun listOverloadMatchesThePeriodOverloadForTheSameReadings() {
+        val readings = listOf(
+            reading(120, 80, pulse = 60), reading(130, 85), reading(140, 90, pulse = 70),
+            reading(150, 85, ago = Duration.ofDays(3)), incomplete(),
+        )
+        assertEquals(summarize(readings, Period.ALL_TIME), ReadingStats.summarize(readings))
+    }
+
+    @Test
+    fun listOverloadUsesEveryReadingGivenWhateverItsAge() {
+        val s = ReadingStats.summarize(listOf(reading(120, 80, ago = Duration.ofDays(400)), reading(140, 90)))
+        assertEquals(2, s.count)
+        assertEquals(130, s.avgSystolic)
+    }
+
+    @Test
+    fun listOverloadCountsPhotoOnlyReadingsAsExcluded() {
+        val s = ReadingStats.summarize(listOf(reading(120, 80), incomplete(), incomplete()))
+        assertEquals(1, s.count)
+        assertEquals(2, s.excludedCount)
+    }
 }

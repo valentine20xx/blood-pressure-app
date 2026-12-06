@@ -30,3 +30,7 @@ data object CapturePhotoRoute
 /** Back up & restore (specs/003-data-backup contracts/ui-navigation.md). */
 @Serializable
 data object BackupRoute
+
+/** PDF report (specs/004-pdf-report contracts/ui-navigation.md). */
+@Serializable
+data object ReportRoute
