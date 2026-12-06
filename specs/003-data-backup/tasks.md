@@ -254,15 +254,15 @@ changed byte is refused (spec US3).
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T043 [P] Extend `app/src/androidTest/java/dev/bplog/app/ui/FontScaleAndThemeTest.kt` with `BackupScreen` (idle, progress, result), `PasswordDialog` (backup and restore) and `RestoreConfirmDialog` at 200% in light and dark
-- [ ] T044 [P] Write `app/src/androidTest/java/dev/bplog/app/BackupPerformanceTest.kt`: seed 10,000 readings with 1,000 photos (debug `DebugTools`), then back up to a cache file and restore with the production iteration count, logging both times. Assert backup ≤ 60 s and restore ≤ 120 s (SC-002).
-- [ ] T045 Accessibility pass over `ui/backup/`: headings, labels, show/hide wording, live-region progress, focus order in the dialogs, 48dp targets (FR-019, Constitution IV)
-- [ ] T046 [P] Update `README.md`:
+- [X] T043 [P] Extend `app/src/androidTest/java/dev/bplog/app/ui/FontScaleAndThemeTest.kt` with `BackupScreen` (idle, progress, result), `PasswordDialog` (backup and restore) and `RestoreConfirmDialog` at 200% in light and dark
+- [X] T044 [P] Write `app/src/androidTest/java/dev/bplog/app/BackupPerformanceTest.kt`: seed 10,000 readings with 1,000 photos (debug `DebugTools`), then back up to a cache file and restore with the production iteration count, logging both times. Assert backup ≤ 60 s and restore ≤ 120 s (SC-002).
+- [X] T045 Accessibility pass over `ui/backup/`: headings, labels, show/hide wording, live-region progress, focus order in the dialogs, 48dp targets (FR-019, Constitution IV)
+- [X] T046 [P] Update `README.md`:
   - a "Back up and restore" section: what is in the file, that the password is needed and can't be recovered, that restore replaces data, and that CSV is for doctors while `.bplog` is for the app;
   - under Privacy: backups are encrypted and the app never uploads them.
-- [ ] T047 Release build with a throwaway local key (deleted afterwards). R8 smoke test: back up, restore and share on the emulator with 0 crashes. Check that the kotlinx-serialization DTOs survive R8 by restoring a backup made by the debug build into the release build.
-- [ ] T048 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` and fix until everything passes
-- [ ] T049 Run every check in [quickstart.md](./quickstart.md) and record the results in `specs/003-data-backup/checklists/validation.md` (same format as 002), listing what couldn't be checked: a real phone, an independent review of the crypto construction (plan.md "Your attention needed"), API 26
+- [X] T047 Release build with a throwaway local key (deleted afterwards). R8 smoke test: back up, restore and share on the emulator with 0 crashes. Check that the kotlinx-serialization DTOs survive R8 by restoring a backup made by the debug build into the release build.
+- [X] T048 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` and fix until everything passes
+- [X] T049 Run every check in [quickstart.md](./quickstart.md) and record the results in `specs/003-data-backup/checklists/validation.md` (same format as 002), listing what couldn't be checked: a real phone, an independent review of the crypto construction (plan.md "Your attention needed"), API 26
 
 ---
 
@@ -416,6 +416,26 @@ changed byte is refused (spec US3).
   - Privacy check 1 (`aapt2` on a release APK) waits for the polish release build.
   - Privacy check 6 (watching staging during "Checking backup…") is covered by the device
     tests, which assert staging is empty after cancel, failure and commit.
+
+## Implementation Notes (Polish, 2026-12-06)
+
+- **Final test results**: 281 unit tests. 129 instrumented tests, 128 passing in the full run;
+  `PerformanceTest` (001/002 timing) was slow once under machine load and passed alone twice.
+  Lint: 0 errors. Full record: [checklists/validation.md](./checklists/validation.md).
+- **T043**: `FontScaleAndThemeTest` adds 6 backup screens and dialogs, so 17 screens × 2 themes.
+- **T044**: `BackupPerformanceTest` with 10,000 readings and 1,000 photos, using the production
+  key derivation: backup 4.5 s (10 MB), restore 5.2 s.
+- **T045**: the code review found nothing to change.
+- **T046**: README has "Back up and restore", backup privacy and the project layout.
+- **T047**:
+  - Signed release, 2.85 MB, version 0.2.0, same permissions as before. The throwaway key was
+    deleted.
+  - A backup made by the debug build restored in the R8 release build, which then wrote its own
+    backup. 0 crashes.
+- **Open**:
+  - An independent crypto review.
+  - Physical phone, TalkBack, API 26.
+  - The README mentions debug seed menu items that `9b20e79` commented out.
 
 ## Dependencies & Execution Order
 

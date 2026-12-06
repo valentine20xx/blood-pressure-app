@@ -21,6 +21,16 @@ import dev.bplog.app.domain.model.PhotoRef
 import dev.bplog.app.domain.model.ReadingSummary
 import dev.bplog.app.ui.about.AboutScreen
 import dev.bplog.app.ui.about.AboutState
+import dev.bplog.app.domain.backup.BackupCounts
+import dev.bplog.app.domain.backup.BackupPasswordError
+import dev.bplog.app.ui.backup.BackupProgress
+import dev.bplog.app.ui.backup.BackupResultUi
+import dev.bplog.app.ui.backup.BackupScreen
+import dev.bplog.app.ui.backup.BackupState
+import dev.bplog.app.ui.backup.PasswordDialogState
+import dev.bplog.app.ui.backup.PasswordPurpose
+import dev.bplog.app.ui.backup.RestoreConfirmUi
+import dev.bplog.app.ui.backup.RestorePasswordState
 import dev.bplog.app.ui.camera.CapturePhotoScreen
 import dev.bplog.app.ui.camera.CapturePhotoState
 import dev.bplog.app.ui.components.PhotoViewerDialog
@@ -227,5 +237,94 @@ class FontScaleAndThemeTest(private val dark: Boolean) {
             )
         }
         compose.onNodeWithText("3 readings without values aren’t included").performScrollTo().assertIsDisplayed()
+    }
+
+    // Feature 003: Back up & restore screen and its dialogs at 200% font, light and dark (T043).
+
+    @Test
+    fun backupScreenIdle() {
+        show { BackupScreen(state = BackupState(counts = BackupCounts(25, 5, 2)), onAction = {}) }
+        compose.onNodeWithTag(TestTags.BACKUP_SAVE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.BACKUP_SHARE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.RESTORE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+    }
+
+    @Test
+    fun backupScreenProgressAndResult() {
+        show {
+            BackupScreen(
+                state = BackupState(
+                    counts = BackupCounts(25, 5, 2),
+                    result = BackupResultUi(
+                        UiText.DynamicString("Backup saved: 25 readings, 5 photos, 2 reminders"),
+                        UiText.DynamicString("2 photos were missing and aren’t in the backup."),
+                    ),
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithText("Backup saved", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("were missing", substring = true).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun backupScreenWhileSaving() {
+        show { BackupScreen(state = BackupState(counts = BackupCounts(25, 5, 2), progress = BackupProgress(3, 5)), onAction = {}) }
+        compose.onNodeWithText("Saving photos: 3 of 5").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun backupPasswordDialog() {
+        show {
+            BackupScreen(
+                state = BackupState(
+                    counts = BackupCounts(25, 5, 2),
+                    passwordDialog = PasswordDialogState(
+                        PasswordPurpose.SAVE, "short", "shorter",
+                        errors = listOf(BackupPasswordError.TooShort(8), BackupPasswordError.Differ),
+                    ),
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithTag(TestTags.BACKUP_PASSWORD).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.BACKUP_PASSWORD_REPEAT).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Use at least 8 characters").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.BACKUP_PASSWORD_CONFIRM).assertIsDisplayed()
+        compose.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    @Test
+    fun restorePasswordDialog() {
+        show {
+            BackupScreen(
+                state = BackupState(
+                    counts = BackupCounts(0, 0, 0),
+                    restorePassword = RestorePasswordState(error = UiText.DynamicString("Wrong password. Try again.")),
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithTag(TestTags.RESTORE_PASSWORD).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Wrong password. Try again.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.RESTORE_PASSWORD_CONFIRM).assertIsDisplayed()
+    }
+
+    @Test
+    fun restoreConfirmDialog() {
+        show {
+            BackupScreen(
+                state = BackupState(
+                    counts = BackupCounts(25, 5, 2),
+                    confirm = RestoreConfirmUi("Nov 20, 2026, 7:30 PM", BackupCounts(30, 6, 1), BackupCounts(25, 5, 2)),
+                ),
+                onAction = {},
+            )
+        }
+        compose.onNodeWithText("This replaces", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.RESTORE_REPLACE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.RESTORE_BACKUP_FIRST).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Cancel").assertIsDisplayed()
     }
 }

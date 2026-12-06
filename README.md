@@ -16,6 +16,8 @@ A private, offline Android app for logging home blood pressure readings.
 - **Export** a date range to a CSV file you can save or share, for example with your doctor.
   The file says which readings have a photo; the photos themselves stay on your phone.
 - **Reminders** at the times and weekdays you choose. Tapping one opens the add-reading form.
+- **Back up & restore** everything (readings, photos, reminders) in one password-protected
+  file, for example before changing phones.
 
 Categories are for information only and are not a diagnosis.
 
@@ -29,6 +31,9 @@ Categories are for information only and are not a diagnosis.
   device-to-device transfer.
 - The app asks for notification permission only when you create your first reminder, and
   offers optional "precise reminders" so reminders aren't delayed.
+- Backups are encrypted with a password you choose. Without it, nothing in the file can be
+  read, and any change to the file is detected. The app never uploads a backup and never stores
+  the password; screenshots are blocked while you type it.
 - The app asks for camera access only the first time you tap **Take photo**. The camera runs
   inside the app, so no other app sees the photo. Choosing an existing image uses the system
   photo picker and needs no permission.
@@ -36,6 +41,21 @@ Categories are for information only and are not a diagnosis.
   new, upright copy (at most 2048 pixels) without location or device information. Photos are
   excluded from cloud backup like the readings, and are deleted with their reading or with
   "Delete all data".
+
+## Back up and restore
+
+History ⋮ → **Back up & restore**:
+
+- **Back up** saves one `.bplog` file with all readings (every field, including time zones),
+  their photos and your reminders. You choose a password (at least 8 characters), then where to
+  save the file: the phone, a USB stick or your own cloud storage. **Share backup…** sends the
+  same file with another app.
+- **Restore from file** asks for the backup's password, checks the whole file, shows its date
+  and contents, and then **replaces** all data on this phone. If the phone already has data,
+  you can back it up first. If anything goes wrong, nothing on the phone changes.
+- **Keep your password safe.** It can't be recovered, and without it the backup can't be
+  restored.
+- The CSV export is for doctors and spreadsheets. The `.bplog` backup is for this app only.
 
 These rules come from the project constitution, [.specify/memory/constitution.md](.specify/memory/constitution.md).
 
@@ -76,7 +96,8 @@ in release builds.
 
 The full validation guides, including privacy checks and manual scenarios, are in
 [specs/001-bp-reading-log/quickstart.md](specs/001-bp-reading-log/quickstart.md) and
-[specs/002-reading-photo/quickstart.md](specs/002-reading-photo/quickstart.md) (photos).
+[specs/002-reading-photo/quickstart.md](specs/002-reading-photo/quickstart.md) (photos) and
+[specs/003-data-backup/quickstart.md](specs/003-data-backup/quickstart.md) (backups).
 
 ## Release builds
 
@@ -112,5 +133,7 @@ Play Store upload, because it can't be changed afterwards.
   - `export/`: saving and sharing CSV files.
   - `data/photo/`: storing photos (upright, scaled, without metadata) in private storage.
   - `ui/camera/`: the in-app camera screen.
-- `specs/001-bp-reading-log/` and `specs/002-reading-photo/`: the specifications, plans,
+  - `domain/backup/`, `data/backup/`, `ui/backup/`: the backup file format and encryption,
+    saving and restoring, and the Back up & restore screen.
+- `specs/001-bp-reading-log/`, `specs/002-reading-photo/` and `specs/003-data-backup/`: the specifications, plans,
   research, data models, contracts and task lists this app was built from (Spec Kit).
