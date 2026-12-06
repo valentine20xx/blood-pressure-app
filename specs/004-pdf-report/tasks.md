@@ -119,19 +119,37 @@ match a hand calculation and the Summary screen, and every reading with values i
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T025 [P] [US2] `test/domain/report/ReportChartsTest.kt`: 200 readings → `NONE`; 201 on different days → `DAY`; long histories → `WEEK` or `MONTH`; bucket averages rounded half up; `yMin`/`yMax` multiples of 20 including 140 and 90; fewer than 2 points → null; pulse chart only from readings with systolic and diastolic (research D4, D6; data-model.md `ReportChart.bucket`, `.points`, `.yMin`, `.yMax`)
-- [ ] T026 [P] [US2] Extend `test/domain/report/ReportBuilderTest.kt`: 120/80, 130/85, 140/90 → 130/85, equal to `ReadingStats.summarize` (SC-003); `leftOutCount` for photo-only readings; categories in severity order with labels; `bpChart` null below 2 readings (data-model.md `ReportContent.summary`, `.leftOutCount`, `.bpChart`, `.pulseChart`, `.categories`)
-- [ ] T027 [P] [US2] Extend `test/domain/report/ReportPaginatorTest.kt`: page 1 holds, in order, the summary lines, the chart boxes or the "not enough data" text, the pulse chart or its text, the categories with the ESH note and disclaimer (contracts/pdf-report.md "Page 1"); the left-out sentence only when `leftOutCount` > 0; overflow continues on page 2 before the table
-- [ ] T028 [P] [US2] Extend `androidTest/data/ReportRenderTest.kt`: on API 35+ page 1 text contains the averages, the category labels and the disclaimer
+- [x] T025 [P] [US2] `test/domain/report/ReportChartsTest.kt`: 200 readings → `NONE`; 201 on different days → `DAY`; long histories → `WEEK` or `MONTH`; bucket averages rounded half up; `yMin`/`yMax` multiples of 20 including 140 and 90; fewer than 2 points → null; pulse chart only from readings with systolic and diastolic (research D4, D6; data-model.md `ReportChart.bucket`, `.points`, `.yMin`, `.yMax`)
+- [x] T026 [P] [US2] Extend `test/domain/report/ReportBuilderTest.kt`: 120/80, 130/85, 140/90 → 130/85, equal to `ReadingStats.summarize` (SC-003); `leftOutCount` for photo-only readings; categories in severity order with labels; `bpChart` null below 2 readings (data-model.md `ReportContent.summary`, `.leftOutCount`, `.bpChart`, `.pulseChart`, `.categories`)
+- [x] T027 [P] [US2] Extend `test/domain/report/ReportPaginatorTest.kt`: page 1 holds, in order, the summary lines, the chart boxes or the "not enough data" text, the pulse chart or its text, the categories with the ESH note and disclaimer (contracts/pdf-report.md "Page 1"); the left-out sentence only when `leftOutCount` > 0; overflow continues on page 2 before the table
+- [x] T028 [P] [US2] Extend `androidTest/data/ReportRenderTest.kt`: on API 35+ page 1 text contains the averages, the category labels and the disclaimer
 
 ### Implementation for User Story 2
 
-- [ ] T029 [US2] Implement `ReportCharts` in `main/domain/report/ReportCharts.kt` (research D6)
-- [ ] T030 [US2] Add summary, charts and categories to `ReportBuilder.build` in `main/domain/report/ReportBuilder.kt` using `ReadingStats.summarize(list)` (research D4)
-- [ ] T031 [US2] Lay out page 1 in `main/domain/report/ReportPaginator.kt`: summary lines, chart boxes with legend and caption, category lines with bars, ESH note and disclaimer (research D9)
-- [ ] T032 [US2] Draw the charts and category bars in `main/data/report/PdfReportRenderer.kt`: axes with labels and units, grid, dotted 140/90 thresholds, systolic solid with circles, diastolic dashed with squares, pulse solid with triangles, markers left out above 150 points, black and greys only (research D6, D8)
+- [x] T029 [US2] Implement `ReportCharts` in `main/domain/report/ReportCharts.kt` (research D6)
+- [x] T030 [US2] Add summary, charts and categories to `ReportBuilder.build` in `main/domain/report/ReportBuilder.kt` using `ReadingStats.summarize(list)` (research D4)
+- [x] T031 [US2] Lay out page 1 in `main/domain/report/ReportPaginator.kt`: summary lines, chart boxes with legend and caption, category lines with bars, ESH note and disclaimer (research D9)
+- [x] T032 [US2] Draw the charts and category bars in `main/data/report/PdfReportRenderer.kt`: axes with labels and units, grid, dotted 140/90 thresholds, systolic solid with circles, diastolic dashed with squares, pulse solid with triangles, markers left out above 150 points, black and greys only (research D6, D8)
 
 **Checkpoint**: The report has the full summary page; US1 still works
+
+**US2 implementation notes (2026-12-06)**:
+- `ReportChart` holds a list of `ChartSeries` (systolic, diastolic or pulse) instead of one
+  list of points with several values, so the pulse chart uses the same type. The data-model
+  and contract were updated.
+- The T025 case "201 readings on different days → DAY" was wrong: 201 days give 201 daily
+  points, so the chart moves on to weeks. The test uses 201 readings on 101 days instead, and
+  contracts/domain-api.md says so.
+- With one reading that has a pulse, the pulse section says "Not enough data for a trend"; with
+  none, "No readings with a pulse in this period."
+- Each block on page 1 (a chart with its heading, legend and caption, or the categories with
+  the ESH note) is kept whole; a block that doesn't fit moves to page 2, before the table.
+- After a visual check the chart's unit label was moved up (17 pt) so it no longer touches the
+  top value label.
+- Results: 339 unit tests pass (23 new); `ReportRenderTest` (5) and `ReportFlowTest` (3) pass
+  on the emulator, including page 1 text on API 37; lint 0 errors, no new warnings. Samples of
+  90 readings (individual points) and 1,500 readings over 3 years (weekly averages, 43 pages)
+  checked by eye.
 
 ---
 

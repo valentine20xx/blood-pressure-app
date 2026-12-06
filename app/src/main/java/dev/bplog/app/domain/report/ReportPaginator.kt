@@ -8,8 +8,8 @@ import dev.bplog.app.domain.report.ReportLayout.PAGE_HEIGHT
 import dev.bplog.app.domain.report.ReportLayout.PAGE_WIDTH
 
 /**
- * Lays [ReportContent] out on fixed pages (specs/004-pdf-report research D3, D9): the summary
- * first, then the reading table on new pages with the column headings at the top of each. Text
+ * Lays [ReportContent] out on fixed pages (specs/004-pdf-report research D3, D9): the summary,
+ * charts and category counts first, each block kept whole, then the reading table on new pages with the column headings at the top of each. Text
  * is wrapped with [measurer], so nothing is wider than its column, and a row is never split.
  */
 class ReportPaginator(private val measurer: TextMeasurer) {
@@ -25,7 +25,12 @@ class ReportPaginator(private val measurer: TextMeasurer) {
             page = PageBuilder()
         }
 
-        // Summary.
+        /** Starts a new page unless [height] still fits, so a block is never split. */
+        fun keep(height: Float) {
+            if (!page.fits(height) && !page.isEmpty) newPage()
+        }
+
+        // Summary (contracts/pdf-report.md "Page 1").
         page.text(content.title, ReportTextStyle.TITLE)
         page.gap(4f)
         page.text(content.periodText, ReportTextStyle.BODY)
@@ -33,9 +38,50 @@ class ReportPaginator(private val measurer: TextMeasurer) {
         page.gap(10f)
         for (line in content.summaryLines) {
             for (wrapped in wrap(line, CONTENT_WIDTH, ReportTextStyle.BODY)) {
-                if (!page.fits(ReportTextStyle.BODY.lineHeight)) newPage()
+                keep(ReportTextStyle.BODY.lineHeight)
                 page.text(wrapped, ReportTextStyle.BODY)
             }
+        }
+
+        // Charts, each kept whole with its heading, legend and caption.
+        for (section in content.chartSections) {
+            val legend = legendRows(section.legend)
+            val caption = section.caption?.let { wrap(it, CONTENT_WIDTH, ReportTextStyle.BODY) }.orEmpty()
+            val empty = if (section.chart == null) wrap(section.emptyText, CONTENT_WIDTH, ReportTextStyle.BODY) else emptyList()
+            val body = if (section.chart != null) {
+                CHART_HEIGHT + LEGEND_GAP + legend.size * ReportTextStyle.BODY.lineHeight + caption.size * ReportTextStyle.BODY.lineHeight
+            } else {
+                empty.size * ReportTextStyle.BODY.lineHeight
+            }
+            page.gap(SECTION_GAP)
+            keep(ReportTextStyle.HEADING.lineHeight + HEADING_GAP + body)
+            page.text(section.title, ReportTextStyle.HEADING)
+            page.gap(HEADING_GAP)
+            if (section.chart != null) {
+                page.chart(section.chart)
+                page.gap(LEGEND_GAP)
+                legend.forEach { page.legendRow(it) }
+                caption.forEach { page.text(it, ReportTextStyle.BODY) }
+            } else {
+                empty.forEach { page.text(it, ReportTextStyle.BODY) }
+            }
+        }
+
+        // Category counts with the ESH note, kept whole.
+        if (content.categories.isNotEmpty()) {
+            val labelLines = content.categories.map { wrap(it.label, CATEGORY_LABEL_WIDTH, ReportTextStyle.BODY) }
+            val note = wrap(content.categoryNote, CONTENT_WIDTH, ReportTextStyle.BODY)
+            val height = ReportTextStyle.HEADING.lineHeight + HEADING_GAP +
+                labelLines.sumOf { (it.size * ReportTextStyle.BODY.lineHeight + CATEGORY_GAP).toDouble() }.toFloat() +
+                HEADING_GAP + note.size * ReportTextStyle.BODY.lineHeight
+            page.gap(SECTION_GAP)
+            keep(height)
+            page.text(content.categoriesHeading, ReportTextStyle.HEADING)
+            page.gap(HEADING_GAP)
+            val largest = content.categories.maxOf { it.count }.coerceAtLeast(1)
+            content.categories.forEachIndexed { i, line -> page.categoryLine(labelLines[i], line.count, line.count.toFloat() / largest) }
+            page.gap(HEADING_GAP)
+            note.forEach { page.text(it, ReportTextStyle.BODY) }
         }
 
         // Reading table, always on its own pages.
@@ -55,6 +101,22 @@ class ReportPaginator(private val measurer: TextMeasurer) {
         pages += page.build()
 
         return ReportDocument(PAGE_WIDTH, PAGE_HEIGHT, pages)
+    }
+
+    /** Legend entries flowed left to right, wrapping to a new row when the width is used up. */
+    private fun legendRows(items: List<ReportLegendItem>): List<List<Pair<Float, ReportLegendItem>>> {
+        val rows = mutableListOf<MutableList<Pair<Float, ReportLegendItem>>>()
+        var x = 0f
+        for (item in items) {
+            val width = LEGEND_SAMPLE + LEGEND_TEXT_GAP + measurer.width(item.label, ReportTextStyle.BODY)
+            if (rows.isEmpty() || (x > 0f && x + width > CONTENT_WIDTH)) {
+                rows += mutableListOf<Pair<Float, ReportLegendItem>>()
+                x = 0f
+            }
+            rows.last() += x to item
+            x += width + LEGEND_ITEM_GAP
+        }
+        return rows
     }
 
     private fun cellLines(cells: List<String>, style: ReportTextStyle): List<List<String>> =
@@ -107,9 +169,35 @@ class ReportPaginator(private val measurer: TextMeasurer) {
             y += height
         }
 
+        val isEmpty: Boolean get() = items.isEmpty()
+
         fun text(text: String, style: ReportTextStyle) {
             if (text.isNotEmpty()) items += ReportItem.Text(MARGIN, y, text, style)
             y += style.lineHeight
+        }
+
+        fun chart(chart: ReportChart) {
+            items += ReportItem.Chart(MARGIN, y, CONTENT_WIDTH, CHART_HEIGHT, chart)
+            y += CHART_HEIGHT
+        }
+
+        fun legendRow(entries: List<Pair<Float, ReportLegendItem>>) {
+            val lineHeight = ReportTextStyle.BODY.lineHeight
+            for ((offset, item) in entries) {
+                items += ReportItem.LegendSample(MARGIN + offset, y, LEGEND_SAMPLE, lineHeight, item.kind)
+                items += ReportItem.Text(MARGIN + offset + LEGEND_SAMPLE + LEGEND_TEXT_GAP, y, item.label, ReportTextStyle.BODY)
+            }
+            y += lineHeight
+        }
+
+        /** Label (wrapped), count, then a bar whose length is [share] of the bar area. */
+        fun categoryLine(label: List<String>, count: Int, share: Float) {
+            val lineHeight = ReportTextStyle.BODY.lineHeight
+            label.forEachIndexed { i, line -> items += ReportItem.Text(MARGIN, y + i * lineHeight, line, ReportTextStyle.BODY) }
+            items += ReportItem.Text(MARGIN + CATEGORY_LABEL_WIDTH + 6f, y, count.toString(), ReportTextStyle.BODY)
+            val barX = MARGIN + CATEGORY_BAR_OFFSET
+            items += ReportItem.Bar(barX, y + 2f, (PAGE_WIDTH - MARGIN - barX) * share, lineHeight - 4f)
+            y += label.size.coerceAtLeast(1) * lineHeight + CATEGORY_GAP
         }
 
         fun tableRow(lines: List<List<String>>, style: ReportTextStyle, heavyRule: Boolean) {
@@ -132,5 +220,16 @@ class ReportPaginator(private val measurer: TextMeasurer) {
         /** Room kept free at the bottom of every page for the footer (research D9). */
         const val FOOTER_SPACE = 18f
         const val BOTTOM = PAGE_HEIGHT - MARGIN - FOOTER_SPACE
+
+        const val CHART_HEIGHT = 170f
+        const val SECTION_GAP = 12f
+        const val HEADING_GAP = 4f
+        const val LEGEND_GAP = 4f
+        const val LEGEND_SAMPLE = 22f
+        const val LEGEND_TEXT_GAP = 4f
+        const val LEGEND_ITEM_GAP = 14f
+        const val CATEGORY_LABEL_WIDTH = 210f
+        const val CATEGORY_BAR_OFFSET = 250f
+        const val CATEGORY_GAP = 2f
     }
 }

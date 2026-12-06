@@ -130,6 +130,22 @@ class ReportRenderTest {
     }
 
     @Test
+    fun pageOneHasTheSummaryChartsAndCategoriesAsText() = runBlocking {
+        if (Build.VERSION.SDK_INT < 35) return@runBlocking // text extraction needs API 35
+        val readings = readings(120)
+        val content = content(readings)
+        assertEquals(Result.Success(Unit), exporter.save(Uri.fromFile(out).toString(), content) { _, _ -> })
+
+        val page1 = openPdf { pdf -> pdf.openPage(0).use { page -> page.textContents.joinToString("\n") { it.text } } }
+        val summary = dev.bplog.app.domain.ReadingStats.summarize(readings)
+        assertTrue("Average ${summary.avgSystolic}/${summary.avgDiastolic} mmHg" in page1, page1)
+        assertTrue("Blood pressure" in page1 && "Pulse" in page1)
+        assertTrue("ESH thresholds 140/90" in page1)
+        content.categories.forEach { assertTrue(it.label in page1, "Missing category ${it.label}") }
+        assertTrue("not a diagnosis" in page1.replace("\n", " "))
+    }
+
+    @Test
     fun cancellingDeletesThePartialFile() = runBlocking {
         val content = content(readings(3000))
         lateinit var job: Job

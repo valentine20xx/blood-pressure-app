@@ -40,7 +40,7 @@ object ReportCharts {
 }
 ```
 
-Required tests: 200 readings → `NONE`, 201 on different days → `DAY`; a long history picks
+Required tests: 200 readings → `NONE`, 201 on 101 days → `DAY`; a long history picks
 `WEEK` or `MONTH`; bucket averages are rounded half up; `yMin`/`yMax` include 140 and 90.
 
 ## ReportPaginator

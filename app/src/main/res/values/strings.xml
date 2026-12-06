@@ -334,4 +334,20 @@
     <string name="report_col_note">Note</string>
     <string name="report_doc_yes">Yes</string>
     <string name="report_doc_table_heading">Readings</string>
+    <plurals name="report_doc_left_out">
+        <item quantity="one">%1$d reading without blood pressure values is listed in the table but not used in averages, charts or categories.</item>
+        <item quantity="other">%1$d readings without blood pressure values are listed in the table but not used in averages, charts or categories.</item>
+    </plurals>
+    <string name="report_doc_average">Average %1$d/%2$d mmHg</string>
+    <string name="report_doc_average_pulse">Average pulse %1$d bpm</string>
+    <string name="report_doc_bp_chart">Blood pressure</string>
+    <string name="report_doc_pulse_chart">Pulse</string>
+    <string name="report_doc_not_enough">Not enough data for a trend. At least 2 readings with values are needed.</string>
+    <string name="report_doc_no_pulse">No readings with a pulse in this period.</string>
+    <string name="report_doc_legend_pulse">Pulse</string>
+    <string name="report_doc_unit_mmhg">mmHg</string>
+    <string name="report_doc_unit_bpm">bpm</string>
+    <string name="report_doc_bucket_day">Each point is a daily average.</string>
+    <string name="report_doc_bucket_week">Each point is a weekly average.</string>
+    <string name="report_doc_bucket_month">Each point is a monthly average.</string>
 </resources>

@@ -36,6 +36,26 @@ data class ReportLabels(
     val category: (BpCategory) -> String,
     val arm: (Arm) -> String,
     val position: (Position) -> String,
+    // Summary page (user story 2; contracts/pdf-report.md "Page 1").
+    val leftOut: (Int) -> String,
+    val average: (systolic: Int, diastolic: Int) -> String,
+    val averagePulse: (Int) -> String,
+    val ranges: (minSys: Int, maxSys: Int, minDia: Int, maxDia: Int) -> String,
+    val bpChartTitle: String,
+    val pulseChartTitle: String,
+    val notEnoughData: String,
+    val noPulse: String,
+    val systolic: String,
+    val diastolic: String,
+    val thresholds: String,
+    val pulse: String,
+    val unitMmHg: String,
+    val unitBpm: String,
+    /** Caption for averaged chart points; null for [ChartBucket.NONE]. */
+    val bucketCaption: (ChartBucket) -> String?,
+    val categoriesHeading: String,
+    /** Names the ESH 2023 guideline and says categories are not a diagnosis (FR-012). */
+    val categoryNote: String,
 ) {
     init {
         require(columns.size == ReportLayout.COLUMN_WIDTHS.size) { "Expected ${ReportLayout.COLUMN_WIDTHS.size} columns" }
@@ -44,6 +64,52 @@ data class ReportLabels(
 
 /** One table row: display strings in column order; empty strings for missing values (FR-011). */
 data class ReportRow(val readingId: Long, val cells: List<String>)
+
+/** How chart points were made (research D6). */
+enum class ChartBucket { NONE, DAY, WEEK, MONTH }
+
+/** What a chart line shows; the renderer gives each its own line style and marker (D6, D8). */
+enum class ChartSeriesKind { SYSTOLIC, DIASTOLIC, PULSE, THRESHOLD }
+
+data class ChartPoint(val timeMillis: Long, val value: Int)
+
+data class ChartSeries(val kind: ChartSeriesKind, val points: List<ChartPoint>)
+
+/** A chart's data and axes (data-model.md "ReportChart"). */
+data class ReportChart(
+    val bucket: ChartBucket,
+    val series: List<ChartSeries>,
+    val startMillis: Long,
+    val endMillis: Long,
+    val yMin: Int,
+    val yMax: Int,
+    /** Horizontal reference lines, such as the ESH 140/90 thresholds. */
+    val thresholds: List<Int> = emptyList(),
+    val startLabel: String = "",
+    val endLabel: String = "",
+    val unit: String = "",
+) {
+    /** Points per series; markers are left out above 150 (research D6). */
+    val pointCount: Int get() = series.maxOfOrNull { it.points.size } ?: 0
+
+    /** Grid step: 20, or 40 for a tall range. */
+    val yStep: Int get() = if (yMax - yMin > 160) 40 else 20
+}
+
+data class ReportLegendItem(val label: String, val kind: ChartSeriesKind)
+
+/** A chart with its title and legend, or the text that stands in for it. */
+data class ReportChartSection(
+    val title: String,
+    val chart: ReportChart?,
+    /** Shown instead of the chart when [chart] is null. */
+    val emptyText: String,
+    val legend: List<ReportLegendItem>,
+    /** Says when points are averages. */
+    val caption: String?,
+)
+
+data class ReportCategoryLine(val label: String, val count: Int)
 
 /** Everything the report says, before it is laid out on pages (data-model.md "ReportContent"). */
 data class ReportContent(
@@ -58,6 +124,13 @@ data class ReportContent(
     val rows: List<ReportRow>,
     /** Readings in range, with or without values. */
     val totalCount: Int,
+    /** Readings without systolic and diastolic, left out of averages, charts and categories. */
+    val leftOutCount: Int = 0,
+    val chartSections: List<ReportChartSection> = emptyList(),
+    val categoriesHeading: String = "",
+    /** Lowest severity first; empty when no reading has values. */
+    val categories: List<ReportCategoryLine> = emptyList(),
+    val categoryNote: String = "",
 )
 
 /** Fonts used in the PDF (research D8). Sizes in points. */
@@ -86,6 +159,15 @@ sealed interface ReportItem {
 
     /** A thin rule, such as a table row separator. */
     data class Rule(val x1: Float, val y1: Float, val x2: Float, val y2: Float, val heavy: Boolean = false) : ReportItem
+
+    /** A chart box; the renderer draws axes, labels and series inside it. */
+    data class Chart(val x: Float, val top: Float, val width: Float, val height: Float, val chart: ReportChart) : ReportItem
+
+    /** A short line sample with the series' style, for a legend. */
+    data class LegendSample(val x: Float, val top: Float, val width: Float, val height: Float, val kind: ChartSeriesKind) : ReportItem
+
+    /** A filled grey bar, for category counts. */
+    data class Bar(val x: Float, val top: Float, val width: Float, val height: Float) : ReportItem
 }
 
 data class ReportPage(val items: List<ReportItem>)

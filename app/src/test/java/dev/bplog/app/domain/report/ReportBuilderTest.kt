@@ -14,6 +14,8 @@ import java.time.ZoneId
 import java.util.Locale
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /**
  * specs/004-pdf-report contracts/domain-api.md "ReportBuilder", user story 1: range, rows and
@@ -143,5 +145,130 @@ class ReportBuilderTest {
             "bp-log-report_2026-11-01_2026-11-30.pdf",
             ReportLayout.fileName(ExportRequest(LocalDate.of(2026, 11, 1), LocalDate.of(2026, 11, 30))),
         )
+    }
+
+    // User story 2: summary, charts and categories (data-model.md ReportContent.summary,
+    // ReportContent.leftOutCount, ReportContent.bpChart, ReportContent.pulseChart,
+    // ReportContent.categories).
+
+    @Test
+    fun averagesMatchTheSummaryScreenCalculation() {
+        val readings = listOf(
+            reading("2026-11-10T08:00:00Z", 120, 80, pulse = 60),
+            reading("2026-11-11T08:00:00Z", 130, 85),
+            reading("2026-11-12T08:00:00Z", 140, 90, pulse = 71),
+        )
+        val content = build(readings)
+        val summary = dev.bplog.app.domain.ReadingStats.summarize(readings)
+        assertEquals(
+            listOf("3 readings", "Average 130/85 mmHg", "Average pulse 66 bpm", "Systolic 120–140 · diastolic 80–90 mmHg"),
+            content.summaryLines,
+        )
+        assertEquals(130, summary.avgSystolic)
+        assertEquals(66, summary.avgPulse)
+    }
+
+    @Test
+    fun photoOnlyReadingsAreCountedAsLeftOut() {
+        val content = build(
+            listOf(
+                reading("2026-11-10T08:00:00Z", 120, 80),
+                reading("2026-11-11T08:00:00Z", 140, 90),
+                reading("2026-11-12T08:00:00Z", null, null, photo = true),
+            ),
+        )
+        assertEquals(1, content.leftOutCount)
+        assertEquals(3, content.totalCount)
+        assertEquals(3, content.rows.size)
+        assertEquals(
+            "1 readings without blood pressure values are listed in the table but not used in averages, charts or categories.",
+            content.summaryLines[1],
+        )
+        assertEquals("Average 130/85 mmHg", content.summaryLines[2])
+        assertEquals(2, content.chartSections[0].chart!!.series.first().points.size)
+    }
+
+    @Test
+    fun noLeftOutSentenceWhenEveryReadingHasValues() {
+        val content = build(listOf(reading("2026-11-10T08:00:00Z"), reading("2026-11-11T08:00:00Z")))
+        assertEquals(0, content.leftOutCount)
+        assertTrue(content.summaryLines.none { "without blood pressure values" in it })
+    }
+
+    @Test
+    fun onlyPhotoReadingsGiveNoAveragesAndNoCategories() {
+        val content = build(listOf(reading("2026-11-10T08:00:00Z", null, null, photo = true)))
+        assertEquals(listOf("1 reading", content.summaryLines[1]), content.summaryLines)
+        assertEquals(emptyList(), content.categories)
+        assertNull(content.chartSections[0].chart)
+    }
+
+    @Test
+    fun categoriesAreInSeverityOrderWithTheirLabelsAndTheEshNote() {
+        val content = build(
+            listOf(
+                reading("2026-11-10T08:00:00Z", 165, 85),
+                reading("2026-11-11T08:00:00Z", 118, 78),
+                reading("2026-11-12T08:00:00Z", 142, 92),
+                reading("2026-11-13T08:00:00Z", 115, 75),
+            ),
+        )
+        assertEquals(
+            listOf(
+                ReportCategoryLine("Optimal", 2),
+                ReportCategoryLine("Grade 1 hypertension", 1),
+                ReportCategoryLine("Isolated systolic hypertension, grade 2", 1),
+            ),
+            content.categories,
+        )
+        assertEquals("Categories", content.categoriesHeading)
+        assertTrue("2023 ESH" in content.categoryNote && "not a diagnosis" in content.categoryNote)
+    }
+
+    @Test
+    fun chartSectionsHaveTitlesLegendsAndUnits() {
+        val content = build(
+            listOf(reading("2026-11-10T08:00:00Z", pulse = 60), reading("2026-11-11T08:00:00Z", pulse = 70)),
+        )
+        val (bp, pulse) = content.chartSections
+        assertEquals("Blood pressure", bp.title)
+        assertEquals("mmHg", bp.chart!!.unit)
+        assertEquals(
+            listOf(
+                ReportLegendItem("Systolic", ChartSeriesKind.SYSTOLIC),
+                ReportLegendItem("Diastolic", ChartSeriesKind.DIASTOLIC),
+                ReportLegendItem("ESH thresholds 140/90", ChartSeriesKind.THRESHOLD),
+            ),
+            bp.legend,
+        )
+        assertNull(bp.caption)
+        assertEquals("Pulse", pulse.title)
+        assertEquals("bpm", pulse.chart!!.unit)
+        assertEquals(listOf(ReportLegendItem("Pulse", ChartSeriesKind.PULSE)), pulse.legend)
+    }
+
+    @Test
+    fun withoutEnoughDataTheChartsAreReplacedByText() {
+        val content = build(listOf(reading("2026-11-10T08:00:00Z")))
+        val (bp, pulse) = content.chartSections
+        assertNull(bp.chart)
+        assertEquals("Not enough data for a trend. At least 2 readings with values are needed.", bp.emptyText)
+        assertNull(pulse.chart)
+        assertEquals("No readings with a pulse in this period.", pulse.emptyText)
+    }
+
+    @Test
+    fun oneReadingWithAPulseIsNotEnoughForAPulseTrend() {
+        val content = build(listOf(reading("2026-11-10T08:00:00Z", pulse = 60), reading("2026-11-11T08:00:00Z")))
+        assertNull(content.chartSections[1].chart)
+        assertEquals("Not enough data for a trend. At least 2 readings with values are needed.", content.chartSections[1].emptyText)
+    }
+
+    @Test
+    fun averagedChartsSaySo() {
+        val readings = (0 until 202).map { i -> reading("2026-11-%02dT0%d:00:00Z".format(1 + i % 28, i % 3)) }
+        val content = build(readings)
+        assertEquals(ChartBucket.DAY, content.chartSections[0].chart!!.bucket)
+        assertEquals("Each point is a daily average.", content.chartSections[0].caption)
     }
 }

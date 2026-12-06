@@ -5,6 +5,7 @@ import dev.bplog.app.R
 import dev.bplog.app.domain.model.Arm
 import dev.bplog.app.domain.model.BpCategory
 import dev.bplog.app.domain.model.Position
+import dev.bplog.app.domain.report.ChartBucket
 import dev.bplog.app.domain.report.ReportLabels
 
 /**
@@ -50,5 +51,29 @@ fun reportLabels(context: Context): ReportLabels {
                 Position.LYING -> res.getString(R.string.position_lying)
             }
         },
+        leftOut = { res.getQuantityString(R.plurals.report_doc_left_out, it, it) },
+        average = { sys, dia -> res.getString(R.string.report_doc_average, sys, dia) },
+        averagePulse = { res.getString(R.string.report_doc_average_pulse, it) },
+        ranges = { minS, maxS, minD, maxD -> res.getString(R.string.summary_ranges, minS, maxS, minD, maxD) },
+        bpChartTitle = res.getString(R.string.report_doc_bp_chart),
+        pulseChartTitle = res.getString(R.string.report_doc_pulse_chart),
+        notEnoughData = res.getString(R.string.report_doc_not_enough),
+        noPulse = res.getString(R.string.report_doc_no_pulse),
+        systolic = res.getString(R.string.chart_legend_systolic),
+        diastolic = res.getString(R.string.chart_legend_diastolic),
+        thresholds = res.getString(R.string.chart_legend_reference),
+        pulse = res.getString(R.string.report_doc_legend_pulse),
+        unitMmHg = res.getString(R.string.report_doc_unit_mmhg),
+        unitBpm = res.getString(R.string.report_doc_unit_bpm),
+        bucketCaption = {
+            when (it) {
+                ChartBucket.NONE -> null
+                ChartBucket.DAY -> res.getString(R.string.report_doc_bucket_day)
+                ChartBucket.WEEK -> res.getString(R.string.report_doc_bucket_week)
+                ChartBucket.MONTH -> res.getString(R.string.report_doc_bucket_month)
+            }
+        },
+        categoriesHeading = res.getString(R.string.summary_categories_heading),
+        categoryNote = res.getString(R.string.category_disclaimer),
     )
 }

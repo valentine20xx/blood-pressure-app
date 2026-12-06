@@ -1,6 +1,8 @@
 package dev.bplog.app.domain.report
 
+import dev.bplog.app.domain.ReadingStats
 import dev.bplog.app.domain.model.Reading
+import dev.bplog.app.domain.model.ReadingSummary
 import dev.bplog.app.domain.util.Result
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -27,16 +29,62 @@ object ReportBuilder {
             .sortedWith(compareByDescending<Reading> { it.measuredAt }.thenByDescending { it.id })
             .map { row(it, labels, rowTimeFormat) }
 
+        // The same calculation as the Summary screen, so the numbers match (research D4).
+        val summary = ReadingStats.summarize(inRange)
+
         return Result.Success(
             ReportContent(
                 title = labels.title,
                 periodText = labels.period(range.from.format(dateFormat), range.to.format(dateFormat)),
                 createdText = labels.createdOn(request.createdAt.atZone(request.zone).format(createdFormat)),
-                summaryLines = listOf(labels.readingCount(inRange.size)),
+                summaryLines = summaryLines(inRange.size, summary, labels),
                 tableHeading = labels.tableHeading,
                 columns = labels.columns,
                 rows = rows,
                 totalCount = inRange.size,
+                leftOutCount = summary.excludedCount,
+                chartSections = chartSections(inRange, request, labels),
+                categoriesHeading = labels.categoriesHeading,
+                categories = summary.categoryCounts.map { (category, count) -> ReportCategoryLine(labels.category(category), count) },
+                categoryNote = labels.categoryNote,
+            ),
+        )
+    }
+
+    /** contracts/pdf-report.md "Page 1" items 3 to 5. */
+    private fun summaryLines(total: Int, summary: ReadingSummary, labels: ReportLabels): List<String> = buildList {
+        add(labels.readingCount(total))
+        if (summary.excludedCount > 0) add(labels.leftOut(summary.excludedCount))
+        if (summary.avgSystolic != null && summary.avgDiastolic != null) add(labels.average(summary.avgSystolic, summary.avgDiastolic))
+        summary.avgPulse?.let { add(labels.averagePulse(it)) }
+        if (summary.minSystolic != null && summary.maxSystolic != null && summary.minDiastolic != null && summary.maxDiastolic != null) {
+            add(labels.ranges(summary.minSystolic, summary.maxSystolic, summary.minDiastolic, summary.maxDiastolic))
+        }
+    }
+
+    /** contracts/pdf-report.md "Page 1" items 6 and 7. */
+    private fun chartSections(readings: List<Reading>, request: ReportRequest, labels: ReportLabels): List<ReportChartSection> {
+        val bp = ReportCharts.bpChart(readings, request.range, request.zone, request.locale)?.copy(unit = labels.unitMmHg)
+        val pulse = ReportCharts.pulseChart(readings, request.range, request.zone, request.locale)?.copy(unit = labels.unitBpm)
+        val anyPulse = readings.any { it.hasValues && it.pulse != null }
+        return listOf(
+            ReportChartSection(
+                title = labels.bpChartTitle,
+                chart = bp,
+                emptyText = labels.notEnoughData,
+                legend = listOf(
+                    ReportLegendItem(labels.systolic, ChartSeriesKind.SYSTOLIC),
+                    ReportLegendItem(labels.diastolic, ChartSeriesKind.DIASTOLIC),
+                    ReportLegendItem(labels.thresholds, ChartSeriesKind.THRESHOLD),
+                ),
+                caption = bp?.let { labels.bucketCaption(it.bucket) },
+            ),
+            ReportChartSection(
+                title = labels.pulseChartTitle,
+                chart = pulse,
+                emptyText = if (anyPulse) labels.notEnoughData else labels.noPulse,
+                legend = listOf(ReportLegendItem(labels.pulse, ChartSeriesKind.PULSE)),
+                caption = pulse?.let { labels.bucketCaption(it.bucket) },
             ),
         )
     }

@@ -24,16 +24,48 @@ class ReportPaginatorTest {
         cells = listOf("row-$i", "120", "80", "60", "Optimal", "Left", "Sitting", "", note),
     )
 
-    private fun content(rows: List<ReportRow>) = ReportContent(
+    private fun content(
+        rows: List<ReportRow>,
+        summaryLines: List<String> = listOf(labels.readingCount(rows.size)),
+        chartSections: List<ReportChartSection> = emptyList(),
+        categories: List<ReportCategoryLine> = emptyList(),
+    ) = ReportContent(
         title = labels.title,
         periodText = "1 Nov 2026 – 30 Nov 2026",
         createdText = "Created on 6 Dec 2026, 11:00",
-        summaryLines = listOf(labels.readingCount(rows.size)),
+        summaryLines = summaryLines,
         tableHeading = labels.tableHeading,
         columns = labels.columns,
         rows = rows,
         totalCount = rows.size,
+        chartSections = chartSections,
+        categoriesHeading = labels.categoriesHeading,
+        categories = categories,
+        categoryNote = labels.categoryNote,
     )
+
+    private val chart = ReportChart(
+        bucket = ChartBucket.NONE,
+        series = listOf(
+            ChartSeries(ChartSeriesKind.SYSTOLIC, listOf(ChartPoint(0, 120), ChartPoint(1000, 130))),
+            ChartSeries(ChartSeriesKind.DIASTOLIC, listOf(ChartPoint(0, 80), ChartPoint(1000, 85))),
+        ),
+        startMillis = 0, endMillis = 1000, yMin = 80, yMax = 140, thresholds = listOf(140, 90), unit = "mmHg",
+    )
+
+    private val bpSection = ReportChartSection(
+        title = labels.bpChartTitle, chart = chart, emptyText = labels.notEnoughData,
+        legend = listOf(
+            ReportLegendItem(labels.systolic, ChartSeriesKind.SYSTOLIC),
+            ReportLegendItem(labels.diastolic, ChartSeriesKind.DIASTOLIC),
+            ReportLegendItem(labels.thresholds, ChartSeriesKind.THRESHOLD),
+        ),
+        caption = "Each point is a daily average.",
+    )
+
+    private val emptyPulse = ReportChartSection(labels.pulseChartTitle, null, labels.noPulse, emptyList(), null)
+
+    private val categories = listOf(ReportCategoryLine("Optimal", 10), ReportCategoryLine("Grade 1 hypertension", 5))
 
     private fun ReportPage.texts() = items.filterIsInstance<ReportItem.Text>()
 
@@ -128,8 +160,89 @@ class ReportPaginatorTest {
                         assertTrue(minOf(item.x1, item.x2) >= left - 0.01f && maxOf(item.x1, item.x2) <= right + 0.01f)
                         assertTrue(minOf(item.y1, item.y2) >= left - 0.01f && maxOf(item.y1, item.y2) <= bottom + 0.01f)
                     }
+                    else -> Unit // charts, legends and bars: chartsLegendsAndBarsStayInsideTheMargins
                 }
             }
+        }
+    }
+
+    // User story 2: page 1 (contracts/pdf-report.md "Page 1"; research D9).
+
+    @Test
+    fun pageOneHasSummaryChartsAndCategoriesInOrder() {
+        val doc = paginator.paginate(
+            content(
+                listOf(row(1)),
+                summaryLines = listOf("2 readings", "Average 125/83 mmHg"),
+                chartSections = listOf(bpSection, emptyPulse),
+                categories = categories,
+            ),
+        )
+        val page = doc.pages[0]
+        val order = page.items.mapNotNull {
+            when (it) {
+                is ReportItem.Text -> it.text
+                is ReportItem.Chart -> "<chart>"
+                is ReportItem.Bar -> "<bar>"
+                else -> null
+            }
+        }
+        val expected = listOf(
+            labels.title, "1 Nov 2026 – 30 Nov 2026", "Created on 6 Dec 2026, 11:00", "2 readings", "Average 125/83 mmHg",
+            "Blood pressure", "<chart>", "Systolic", "Diastolic", "ESH thresholds 140/90", "Each point is a daily average.",
+            "Pulse", "No readings with a pulse in this period.",
+            "Categories", "Optimal", "10", "<bar>", "Grade 1 hypertension", "5", "<bar>",
+        )
+        assertEquals(expected, order.take(expected.size))
+        // Then the ESH note and disclaimer, wrapped.
+        assertTrue(order.drop(expected.size).joinToString(" ").contains("2023 ESH guideline"))
+        assertEquals(3, page.items.filterIsInstance<ReportItem.LegendSample>().size)
+        assertTrue(doc.pages[1].texts().any { it.text == "Readings" })
+    }
+
+    @Test
+    fun categoryBarsAreProportionalToTheLargestCount() {
+        val doc = paginator.paginate(content(listOf(row(1)), categories = categories))
+        val bars = doc.pages[0].items.filterIsInstance<ReportItem.Bar>()
+        assertEquals(2, bars.size)
+        assertEquals(bars[0].width / 2, bars[1].width, 0.01f)
+    }
+
+    @Test
+    fun aLongSummaryContinuesOnTheNextPageBeforeTheTable() {
+        val doc = paginator.paginate(
+            content(
+                listOf(row(1)),
+                summaryLines = (1..30).map { "Summary line $it" },
+                chartSections = listOf(bpSection, bpSection.copy(title = "Pulse")),
+                categories = categories,
+            ),
+        )
+        val pageOf = { text: String -> doc.pages.indexOfFirst { p -> p.texts().any { it.text == text } } }
+        assertEquals(0, pageOf("Summary line 30"))
+        assertTrue(pageOf("Categories") >= 1, "Categories should move to page 2")
+        assertTrue(pageOf("Readings") > pageOf("Categories"), "The table starts after the summary pages")
+        // A chart is never split: it lies within one page.
+        doc.pages.forEach { p ->
+            p.items.filterIsInstance<ReportItem.Chart>().forEach {
+                assertTrue(it.top + it.height <= ReportPaginator.BOTTOM + 0.01f)
+            }
+        }
+    }
+
+    @Test
+    fun chartsLegendsAndBarsStayInsideTheMargins() {
+        val doc = paginator.paginate(content(listOf(row(1)), chartSections = listOf(bpSection, bpSection), categories = categories))
+        val right = ReportLayout.PAGE_WIDTH - ReportLayout.MARGIN
+        doc.pages.flatMap { it.items }.forEach { item ->
+            val (x, top, w, h) = when (item) {
+                is ReportItem.Chart -> listOf(item.x, item.top, item.width, item.height)
+                is ReportItem.LegendSample -> listOf(item.x, item.top, item.width, item.height)
+                is ReportItem.Bar -> listOf(item.x, item.top, item.width, item.height)
+                else -> return@forEach
+            }
+            assertTrue(x >= ReportLayout.MARGIN && x + w <= right + 0.01f, "x out of bounds: $item")
+            assertTrue(top >= ReportLayout.MARGIN && top + h <= ReportPaginator.BOTTOM + 0.01f, "y out of bounds: $item")
         }
     }
 }

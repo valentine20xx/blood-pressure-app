@@ -42,7 +42,8 @@ strings only, so the domain has no Android types.
 | Field | Type | Rules |
 |-------|------|-------|
 | `bucket` | `NONE`, `DAY`, `WEEK`, `MONTH` | The smallest that gives ≤ 200 points (D6) |
-| `points` | list of (time, values) | One per reading or per bucket; bucket values are averages rounded half up |
+| `series` | list of `ChartSeries(kind, points)` | Systolic and diastolic, or pulse; one point per reading or per bucket, at the bucket's mean time; bucket values are averages rounded half up |
+| `thresholds` | list of Int | 140 and 90 for blood pressure; none for pulse |
 | `startMillis`, `endMillis` | Long | The range's first and last instant; x-axis |
 | `yMin`, `yMax` | Int | Rounded out to multiples of 20 around the data and the 140/90 thresholds |
 
