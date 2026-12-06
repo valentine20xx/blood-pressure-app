@@ -196,13 +196,19 @@ off, every page has the footer, table pages repeat the headings.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T038 [P] Add the report screen idle, with a range error and while writing to `androidTest/ui/FontScaleAndThemeTest.kt` at 200% font, light and dark (FR-022)
-- [ ] T039 [P] Add `androidTest/data/ReportPerformanceTest.kt`: 1,000 readings ≤ 10 s and 10,000 readings ≤ 60 s from request to finished file (SC-002)
-- [ ] T040 [P] Accessibility review of `main/ui/report/ReportScreen.kt`: heading semantics, labelled date fields, live regions for count and progress, 48 dp targets (contracts/ui-navigation.md "Accessibility")
-- [ ] T041 [P] Add `ReportSourceHygieneTest` in `test/domain/report/` like `BackupSourceHygieneTest`: no `Log.`, `println(` or `printStackTrace(` in report sources (report contents are health data)
-- [ ] T042 [P] Update `README.md`: the PDF report, what it contains, that it has no password and no photos
-- [ ] T043 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` on the emulator only (`ANDROID_SERIAL=emulator-5554`); release smoke test with a throwaway key, deleted afterwards
-- [ ] T044 Run [quickstart.md](./quickstart.md): privacy checks, manual scenarios, `pdftotext`, `pdfimages`, grayscale print on A4 and Letter, three viewers; record results in `specs/004-pdf-report/checklists/validation.md`
+- [x] T038 [P] Add the report screen idle, with a range error and while writing to `androidTest/ui/FontScaleAndThemeTest.kt` at 200% font, light and dark (FR-022)
+- [x] T039 [P] Add `androidTest/data/ReportPerformanceTest.kt`: 1,000 readings ≤ 10 s and 10,000 readings ≤ 60 s from request to finished file (SC-002)
+- [x] T040 [P] Accessibility review of `main/ui/report/ReportScreen.kt`: heading semantics, labelled date fields, live regions for count and progress, 48 dp targets (contracts/ui-navigation.md "Accessibility")
+- [x] T041 [P] Add `ReportSourceHygieneTest` in `test/domain/report/` like `BackupSourceHygieneTest`: no `Log.`, `println(` or `printStackTrace(` in report sources (report contents are health data)
+- [x] T042 [P] Update `README.md`: the PDF report, what it contains, that it has no password and no photos
+- [x] T043 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` on the emulator only (`ANDROID_SERIAL=emulator-5554`); release smoke test with a throwaway key, deleted afterwards
+- [x] T044 Run [quickstart.md](./quickstart.md): privacy checks, manual scenarios, `pdftotext`, `pdfimages`, grayscale print on A4 and Letter, three viewers; record results in `specs/004-pdf-report/checklists/validation.md`
+
+**Polish notes**: T040 needed no code change; the screen already had heading semantics,
+labelled date fields, live regions and 48 dp targets. T039 lives in `androidTest/` at the
+package root next to the other performance tests. T043: 348 unit tests, 145 device tests, lint
+0 errors, signed release 2.90 MB with permissions unchanged. T044: see
+[checklists/validation.md](./checklists/validation.md).
 
 ---
 

@@ -27,6 +27,9 @@ import dev.bplog.app.ui.backup.BackupProgress
 import dev.bplog.app.ui.backup.BackupResultUi
 import dev.bplog.app.ui.backup.BackupScreen
 import dev.bplog.app.ui.backup.BackupState
+import dev.bplog.app.ui.report.ReportProgress
+import dev.bplog.app.ui.report.ReportScreen
+import dev.bplog.app.ui.report.ReportState
 import dev.bplog.app.ui.backup.PasswordDialogState
 import dev.bplog.app.ui.backup.PasswordPurpose
 import dev.bplog.app.ui.backup.RestoreConfirmUi
@@ -326,5 +329,33 @@ class FontScaleAndThemeTest(private val dark: Boolean) {
         compose.onNodeWithTag(TestTags.RESTORE_REPLACE).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag(TestTags.RESTORE_BACKUP_FIRST).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Cancel").assertIsDisplayed()
+    }
+
+    // Feature 004: PDF report screen (FR-022).
+
+    private val reportState = ReportState(from = LocalDate.of(2026, 3, 2), to = LocalDate.of(2026, 11, 28), readingCount = 124, isLoading = false)
+
+    @Test
+    fun reportScreenIdle() {
+        show { ReportScreen(state = reportState, onAction = {}) }
+        compose.onNodeWithText("124 readings in this range").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("not password protected", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.REPORT_SAVE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.REPORT_SHARE).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithContentDescription("Back").assertIsDisplayed()
+    }
+
+    @Test
+    fun reportScreenWithARangeError() {
+        show { ReportScreen(state = reportState.copy(from = LocalDate.of(2026, 11, 30)), onAction = {}) }
+        compose.onNodeWithText("The start date must not be after the end date.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.REPORT_SAVE).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun reportScreenWhileWriting() {
+        show { ReportScreen(state = reportState.copy(progress = ReportProgress(3, 7)), onAction = {}) }
+        compose.onNodeWithText("Creating report… page 3 of 7").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
     }
 }

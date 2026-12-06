@@ -15,6 +15,9 @@ A private, offline Android app for logging home blood pressure readings.
   says how many.
 - **Export** a date range to a CSV file you can save or share, for example with your doctor.
   The file says which readings have a photo; the photos themselves stay on your phone.
+- **PDF report** for printing or sending to your doctor: a summary with averages, a blood
+  pressure chart, a pulse chart and the readings per category, then a table of every reading
+  in the dates you choose (all readings by default).
 - **Reminders** at the times and weekdays you choose. Tapping one opens the add-reading form.
 - **Back up & restore** everything (readings, photos, reminders) in one password-protected
   file, for example before changing phones.
@@ -31,6 +34,9 @@ Categories are for information only and are not a diagnosis.
   device-to-device transfer.
 - The app asks for notification permission only when you create your first reminder, and
   offers optional "precise reminders" so reminders aren't delayed.
+- The PDF report is not password protected, so the app says so before you save or share it.
+  It contains no photos (only whether a reading has one) and nothing about you or your phone
+  beyond your readings.
 - Backups are encrypted with a password you choose. Without it, nothing in the file can be
   read, and any change to the file is detected. The app never uploads a backup and never stores
   the password; screenshots are blocked while you type it.
@@ -56,6 +62,22 @@ History ⋮ → **Back up & restore**:
 - **Keep your password safe.** It can't be recovered, and without it the backup can't be
   restored.
 - The CSV export is for doctors and spreadsheets. The `.bplog` backup is for this app only.
+
+## PDF report
+
+History ⋮ → **PDF report**: choose the dates (from your first reading to today by default),
+then **Save to device** or **Share**.
+
+- Page 1: the period, the number of readings, averages, lowest and highest values, a blood
+  pressure chart with the ESH 140/90 thresholds, a pulse chart and the readings per category,
+  calculated exactly as on the Summary screen. Readings without values are listed in the table
+  but left out of these, and the report says how many.
+- Then a table of every reading, newest first: date and time, systolic, diastolic, pulse,
+  category, arm, position, whether it has a photo, and the note, exactly as stored. A reading
+  taken in another time zone shows its UTC offset.
+- Pages fit both A4 and US Letter at 100%, print clearly in black and white, and every page
+  shows the period and "Page n of m". With many readings, the charts show daily, weekly or
+  monthly averages and say so.
 
 These rules come from the project constitution, [.specify/memory/constitution.md](.specify/memory/constitution.md).
 
@@ -135,5 +157,8 @@ Play Store upload, because it can't be changed afterwards.
   - `ui/camera/`: the in-app camera screen.
   - `domain/backup/`, `data/backup/`, `ui/backup/`: the backup file format and encryption,
     saving and restoring, and the Back up & restore screen.
-- `specs/001-bp-reading-log/`, `specs/002-reading-photo/` and `specs/003-data-backup/`: the specifications, plans,
+  - `domain/report/`, `data/report/`, `ui/report/`: the PDF report's content and page layout,
+    drawing it as a PDF, and the PDF report screen.
+- `specs/001-bp-reading-log/`, `specs/002-reading-photo/`, `specs/003-data-backup/` and
+  `specs/004-pdf-report/`: the specifications, plans,
   research, data models, contracts and task lists this app was built from (Spec Kit).

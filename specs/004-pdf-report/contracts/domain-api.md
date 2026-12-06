@@ -46,10 +46,10 @@ Required tests: 200 readings → `NONE`, 201 on 101 days → `DAY`; a long histo
 ## ReportPaginator
 
 ```kotlin
-interface TextMeasurer { fun width(text: String, style: ReportTextStyle): Float }
+fun interface TextMeasurer { fun width(text: String, style: ReportTextStyle): Float }
 
 class ReportPaginator(private val measurer: TextMeasurer) {
-    fun paginate(content: ReportContent, labels: ReportLabels): ReportDocument
+    fun paginate(content: ReportContent): ReportDocument
 }
 ```
 
