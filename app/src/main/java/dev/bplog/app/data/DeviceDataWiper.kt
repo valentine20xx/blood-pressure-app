@@ -48,6 +48,9 @@ class DeviceDataWiper(
             // Feature 002: reading photos and the camera's temporary capture (FR-019, SC-007).
             FilePhotoStore.photosDir(appContext).deleteRecursively()
             FilePhotoStore.cameraDir(appContext).deleteRecursively()
+            // Feature 003: shared backup files and restore staging (FR-017).
+            File(appContext.cacheDir, BACKUP_SHARE_DIR).deleteRecursively()
+            File(appContext.noBackupFilesDir, RESTORE_STAGING_DIR).deleteRecursively()
         }
         return Result.Success(Unit)
     }
@@ -55,5 +58,11 @@ class DeviceDataWiper(
     companion object {
         /** Folder in cacheDir for files shared through the share sheet (research R14). */
         const val EXPORTS_DIR = "exports"
+
+        /** Folder in cacheDir for backups shared through the share sheet (003 research B4). */
+        const val BACKUP_SHARE_DIR = "backup"
+
+        /** Folder in noBackupFilesDir where a restore is checked before it is applied (003 B7). */
+        const val RESTORE_STAGING_DIR = "restore-staging"
     }
 }

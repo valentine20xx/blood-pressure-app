@@ -222,4 +222,77 @@
     <string name="photo_error_disk_full">Not enough storage to save the photo.</string>
     <string name="photo_error_camera_unavailable">The camera isn’t available.</string>
     <string name="photo_error_unknown">The photo couldn’t be saved.</string>
+    <!-- Feature 003: back up and restore -->
+    <string name="backup_menu">Back up &amp; restore</string>
+    <string name="backup_title">Back up &amp; restore</string>
+    <string name="backup_card_title">Back up</string>
+    <string name="backup_card_text">Saves all readings, photos and reminders in one file protected by a password.</string>
+    <string name="backup_save">Back up</string>
+    <string name="backup_share">Share backup…</string>
+    <string name="backup_nothing">There is nothing to back up yet.</string>
+    <string name="restore_card_title">Restore</string>
+    <string name="restore_card_text">Replaces all data on this phone with a backup.</string>
+    <string name="restore_button">Restore from file</string>
+    <string name="backup_password_title">Protect your backup</string>
+    <string name="backup_password_text">Your backup contains your blood pressure readings and photos. Choose a password to protect it. If you forget it, the backup can’t be restored.</string>
+    <string name="backup_password_label">Password</string>
+    <string name="backup_password_repeat_label">Repeat password</string>
+    <string name="backup_password_show">Show password</string>
+    <string name="backup_password_hide">Hide password</string>
+    <string name="backup_password_too_short" tools:ignore="PluralsCandidate">Use at least %1$d characters</string>
+    <string name="backup_password_differ">The passwords don’t match</string>
+    <string name="backup_continue">Continue</string>
+    <string name="backup_preparing">Preparing backup…</string>
+    <string name="backup_progress_photos">Saving photos: %1$d of %2$d</string>
+    <string name="backup_saved">Backup saved: %1$s, %2$s, %3$s</string>
+    <string name="backup_share_title">Share backup</string>
+    <plurals name="backup_readings">
+        <item quantity="one">%d reading</item>
+        <item quantity="other">%d readings</item>
+    </plurals>
+    <plurals name="backup_photos">
+        <item quantity="one">%d photo</item>
+        <item quantity="other">%d photos</item>
+    </plurals>
+    <plurals name="backup_reminders">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
+    <plurals name="backup_photos_missing">
+        <item quantity="one">%d photo was missing and isn’t in the backup.</item>
+        <item quantity="other">%d photos were missing and aren’t in the backup.</item>
+    </plurals>
+    <string name="backup_error_not_a_backup">This file isn’t a BP Log backup.</string>
+    <string name="backup_error_newer_version">This backup was made by a newer version of BP Log. Update the app first.</string>
+    <string name="backup_error_wrong_password">Wrong password. Try again.</string>
+    <string name="backup_error_damaged">This backup is damaged and can’t be restored.</string>
+    <string name="backup_error_invalid_content">This backup contains invalid data.</string>
+    <string name="backup_error_nothing">There is nothing to back up yet.</string>
+    <string name="backup_error_disk_full">Not enough storage.</string>
+    <string name="backup_error_unknown">Something went wrong. Nothing was changed.</string>
+    <!-- Feature 003: restore -->
+    <string name="restore_password_title">Restore backup</string>
+    <string name="restore_password_text">Enter the password you chose when you made this backup.</string>
+    <string name="restore_password_button">Restore</string>
+    <string name="restore_checking">Checking backup…</string>
+    <string name="restore_restoring">Restoring…</string>
+    <string name="restore_confirm_title">Replace your data?</string>
+    <string name="restore_confirm_backup">Backup from %1$s</string>
+    <string name="restore_confirm_counts">%1$s, %2$s, %3$s</string>
+    <string name="restore_confirm_replaces">This replaces the %1$s and %2$s on this phone.</string>
+    <string name="restore_confirm_replace">Replace my data</string>
+    <string name="restore_confirm_backup_first">Back up current data first</string>
+    <string name="restore_finished">Restore finished: %1$s, %2$s, %3$s</string>
+    <string name="backup_error_invalid_one">This backup contains invalid data: %1$s</string>
+    <string name="backup_error_invalid_more">This backup contains invalid data: %1$s %2$s</string>
+    <plurals name="backup_more_problems">
+        <item quantity="one">(and %d more problem)</item>
+        <item quantity="other">(and %d more problems)</item>
+    </plurals>
+    <string name="backup_problem_reading">reading from %1$s: %2$s</string>
+    <string name="backup_problem_reading_field">reading from %1$s has an invalid %2$s</string>
+    <string name="backup_problem_reminder">reminder at %1$s: %2$s</string>
+    <string name="backup_problem_reminder_field">reminder at %1$s has an invalid %2$s</string>
+    <string name="backup_problem_duplicate">%1$s appears twice</string>
+    <string name="backup_problem_count">the number of %1$s doesn’t match the backup’s summary</string>
 </resources>

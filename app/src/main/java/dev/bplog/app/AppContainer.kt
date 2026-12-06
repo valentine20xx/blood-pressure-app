@@ -5,7 +5,9 @@ import dev.bplog.app.data.DeviceDataWiper
 import dev.bplog.app.data.RoomReadingDataSource
 import dev.bplog.app.data.RoomReminderDataSource
 import dev.bplog.app.data.db.BpDatabase
+import dev.bplog.app.data.backup.AndroidBackupRepository
 import dev.bplog.app.data.photo.FilePhotoStore
+import dev.bplog.app.domain.backup.BackupRepository
 import dev.bplog.app.domain.PhotoStore
 import dev.bplog.app.domain.util.Result
 import kotlinx.coroutines.CoroutineScope
@@ -61,6 +63,11 @@ class AppContainer(context: Context) {
     /** Photos of the monitor display (feature 002, research P4). */
     val photoStore: PhotoStore by lazy { FilePhotoStore(context) }
 
+    /** Back up & restore (feature 003). */
+    val backupRepository: BackupRepository by lazy {
+        AndroidBackupRepository(context, database, reminderScheduler, clock, appVersion = appVersion(context))
+    }
+
     /** Work that outlives a screen, such as the photo orphan sweep. */
     val appScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -68,6 +75,14 @@ class AppContainer(context: Context) {
      * Deletes photo files that no reading uses and that are older than a day, left behind by a
      * crash or process death between steps (research P9). The day keeps a restored draft safe.
      */
+    /** Deletes old shared backups and abandoned restore staging (003 research B11). */
+    fun cleanBackupLeftovers() {
+        appScope.launch { backupRepository.cleanLeftovers() }
+    }
+
+    private fun appVersion(context: Context): String =
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
+
     fun sweepOrphanPhotos() {
         appScope.launch {
             val refs = readingDataSource.photoRefs()

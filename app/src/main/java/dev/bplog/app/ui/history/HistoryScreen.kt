@@ -75,6 +75,7 @@ fun HistoryRoot(
     onEditReading: (Long) -> Unit,
     onOpenAbout: () -> Unit,
     onOpenExport: () -> Unit,
+    onOpenBackup: () -> Unit = {},
     showSavedMessage: Boolean,
     onSavedMessageShown: () -> Unit,
     /** Id of a reading deleted from the edit screen, to delete here with "Undo"; null if none. */
@@ -134,6 +135,7 @@ fun HistoryRoot(
                 is HistoryAction.OnReadingClick -> onEditReading(action.id)
                 HistoryAction.OnAboutClick -> onOpenAbout()
                 HistoryAction.OnExportClick -> onOpenExport()
+                HistoryAction.OnBackupClick -> onOpenBackup()
                 is HistoryAction.OnDebugItemClick -> {
                     val container = (context.applicationContext as BpLogApplication).container
                     scope.launch { DebugTools.items[action.index].run(container) }
@@ -166,6 +168,10 @@ fun HistoryScreen(
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.export_title)) },
                             onClick = { onAction(HistoryAction.OnExportClick) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.backup_menu)) },
+                            onClick = { onAction(HistoryAction.OnBackupClick) },
                         )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.about_title)) },

@@ -3,6 +3,7 @@ package dev.bplog.app.data.db
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
+import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
@@ -12,6 +13,10 @@ interface ReminderDao {
 
     @Insert
     suspend fun insert(reminder: ReminderEntity): Long
+
+    /** Inserts reminders with their ids (restore, 003 research B7). */
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertAll(reminders: List<ReminderEntity>)
 
     @Update
     suspend fun update(reminder: ReminderEntity): Int

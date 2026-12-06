@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Only the export folder in the cache is shareable (research R14). -->
+<!-- Only the export and backup folders in the cache are shareable (001 R14, 003 B4). -->
 <paths>
     <cache-path name="exports" path="exports/" />
+    <!-- Shared backups (feature 003, research B4). -->
+    <cache-path name="backup" path="backup/" />
 </paths>

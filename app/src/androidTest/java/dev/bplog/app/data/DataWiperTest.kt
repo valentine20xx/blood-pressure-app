@@ -50,6 +50,11 @@ class DataWiperTest {
         File(photos, "3f2b8c1e-9a4d-4c7e-8b21-0d5e6f7a8b9c.jpg").writeText("photo")
         val camera = File(context.cacheDir, "camera").apply { mkdirs() }
         File(camera, "capture.jpg").writeText("temp")
+        // Feature 003: shared backups and restore staging (FR-017).
+        val backupShare = File(context.cacheDir, "backup").apply { mkdirs() }
+        File(backupShare, "bp-log-backup_2026-12-06.bplog").writeText("x")
+        val staging = File(context.noBackupFilesDir, "restore-staging").apply { mkdirs() }
+        File(staging, "readings.json").writeText("[]")
 
         var cleanupRan = false
         val wiper = DeviceDataWiper(db, context)
@@ -61,6 +66,8 @@ class DataWiperTest {
         assertFalse(exports.exists())
         assertFalse(photos.exists() && photos.list()!!.isNotEmpty(), "no photo files may remain (SC-007)")
         assertFalse(camera.exists())
+        assertFalse(backupShare.exists())
+        assertFalse(staging.exists())
         assertTrue(cleanupRan)
     }
 }

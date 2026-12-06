@@ -33,6 +33,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import dev.bplog.app.R
 import dev.bplog.app.ui.about.AboutRoot
+import dev.bplog.app.ui.backup.BackupRoot
 import dev.bplog.app.ui.camera.CapturePhotoRoot
 import dev.bplog.app.ui.entry.EditReadingRoot
 import dev.bplog.app.ui.export.ExportRoot
@@ -130,6 +131,9 @@ fun BpLogNavHost(
                     onOpenExport = dropUnlessResumed {
                         navController.navigate(ExportRoute) { launchSingleTop = true }
                     },
+                    onOpenBackup = dropUnlessResumed {
+                        navController.navigate(BackupRoute) { launchSingleTop = true }
+                    },
                     showSavedMessage = saved,
                     onSavedMessageShown = { handle[KEY_READING_SAVED] = false },
                     pendingDeleteId = deleteId,
@@ -145,6 +149,9 @@ fun BpLogNavHost(
             }
             composable<RemindersRoute> {
                 RemindersRoot()
+            }
+            composable<BackupRoute> {
+                BackupRoot(onBack = dropUnlessResumed { navController.popBackStack() })
             }
             composable<ExportRoute> {
                 ExportRoot(onBack = dropUnlessResumed { navController.popBackStack() })

@@ -9,6 +9,7 @@ import androidx.navigation.toRoute
 import dev.bplog.app.AppContainer
 import dev.bplog.app.BpLogApplication
 import dev.bplog.app.ui.about.AboutViewModel
+import dev.bplog.app.ui.backup.BackupViewModel
 import dev.bplog.app.ui.camera.CapturePhotoViewModel
 import dev.bplog.app.ui.entry.EditReadingViewModel
 import dev.bplog.app.ui.export.ExportViewModel
@@ -40,6 +41,10 @@ object AppViewModelFactory {
         }
         initializer {
             CapturePhotoViewModel(appContainer().photoStore)
+        }
+        initializer {
+            val c = appContainer()
+            BackupViewModel(c.backupRepository, c.clock, c.zone)
         }
         initializer {
             AboutViewModel(appContainer().dataWiper)

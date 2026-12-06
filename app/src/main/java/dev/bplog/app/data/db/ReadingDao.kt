@@ -50,6 +50,16 @@ interface ReadingDao {
     @Query("SELECT photoFileName FROM readings WHERE photoFileName IS NOT NULL")
     suspend fun photoFileNames(): List<String>
 
+    /** Every reading, oldest first (backup snapshot, 003 research B4). */
+    @Query("SELECT * FROM readings ORDER BY measuredAt ASC, id ASC")
+    suspend fun getAll(): List<ReadingEntity>
+
+    @Query("SELECT COUNT(*) FROM readings")
+    suspend fun count(): Int
+
+    @Query("SELECT COUNT(*) FROM readings WHERE photoFileName IS NOT NULL")
+    suspend fun countWithPhoto(): Int
+
     @Query("DELETE FROM readings")
     suspend fun deleteAll()
 }
