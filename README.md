@@ -22,6 +22,9 @@ A private, offline Android app for logging home blood pressure readings.
 - **Back up & restore** everything (readings, photos, reminders) in one password-protected
   file, for example before changing phones.
 
+When the app starts, a short splash shows the heart-and-pulse mark and the name "BP Log" in
+your phone's light or dark theme, for about 1 to 2 seconds, until your readings are ready.
+
 Categories are for information only and are not a diagnosis.
 
 ## Privacy
@@ -119,7 +122,12 @@ in release builds.
 The full validation guides, including privacy checks and manual scenarios, are in
 [specs/001-bp-reading-log/quickstart.md](specs/001-bp-reading-log/quickstart.md) and
 [specs/002-reading-photo/quickstart.md](specs/002-reading-photo/quickstart.md) (photos) and
-[specs/003-data-backup/quickstart.md](specs/003-data-backup/quickstart.md) (backups).
+[specs/003-data-backup/quickstart.md](specs/003-data-backup/quickstart.md) (backups),
+[specs/004-pdf-report/quickstart.md](specs/004-pdf-report/quickstart.md) (PDF report) and
+[specs/005-splash-screen/quickstart.md](specs/005-splash-screen/quickstart.md) (splash screen).
+
+Instrumented tests run with `BpLogTestRunner`, which turns the splash overlay off for tests
+that are not about the splash.
 
 ## Release builds
 
@@ -159,6 +167,8 @@ Play Store upload, because it can't be changed afterwards.
     saving and restoring, and the Back up & restore screen.
   - `domain/report/`, `data/report/`, `ui/report/`: the PDF report's content and page layout,
     drawing it as a PDF, and the PDF report screen.
-- `specs/001-bp-reading-log/`, `specs/002-reading-photo/`, `specs/003-data-backup/` and
-  `specs/004-pdf-report/`: the specifications, plans,
+  - `domain/SplashPolicy.kt`, `ui/splash/`: when the splash hides, and the overlay that adds
+    the app name to the system splash.
+- `specs/001-bp-reading-log/`, `specs/002-reading-photo/`, `specs/003-data-backup/`,
+  `specs/004-pdf-report/` and `specs/005-splash-screen/`: the specifications, plans,
   research, data models, contracts and task lists this app was built from (Spec Kit).

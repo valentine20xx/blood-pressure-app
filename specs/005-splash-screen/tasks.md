@@ -152,10 +152,17 @@ own signal, so the reminder path does not depend on History loading.
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T025 [P] Update `README.md`: the splash with the app name, light and dark, 1–2 s
-- [ ] T026 [P] Check `app/proguard-rules.pro` needs nothing for `core-splashscreen` (it ships its own consumer rules); note the result in the polish notes
-- [ ] T027 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` on the emulator only (`ANDROID_SERIAL=emulator-5554`); release smoke test with a throwaway key, deleted afterwards
-- [ ] T028 Run [quickstart.md](./quickstart.md): privacy checks, timing checks with screen recordings (light, dark, 10,000 readings), manual scenarios US1–US3, an Android 8–11 emulator image if installed, release build; record results in `specs/005-splash-screen/checklists/validation.md`
+- [x] T025 [P] Update `README.md`: the splash with the app name, light and dark, 1–2 s
+- [x] T026 [P] Check `app/proguard-rules.pro` needs nothing for `core-splashscreen` (it ships its own consumer rules); note the result in the polish notes
+- [x] T027 Run `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest :app:lintDebug :app:assembleRelease` on the emulator only (`ANDROID_SERIAL=emulator-5554`); release smoke test with a throwaway key, deleted afterwards
+- [x] T028 Run [quickstart.md](./quickstart.md): privacy checks, timing checks with screen recordings (light, dark, 10,000 readings), manual scenarios US1–US3, an Android 8–11 emulator image if installed, release build; record results in `specs/005-splash-screen/checklists/validation.md`
+
+**Polish notes**: T026: no R8 rules needed; the release build shows the same splash. T027: 377
+unit tests pass. The instrumented run passed 160 of 161; the one failure was an emulator camera
+timeout in `PhotoReadingFlowTest`, which passed when run again. Lint 0 errors; signed release
+2.93 MB with a throwaway key, deleted afterwards. T028: see
+[checklists/validation.md](./checklists/validation.md). Not run: a TalkBack walkthrough by hand,
+and Android 8–11 (no system image installed).
 
 ---
 
