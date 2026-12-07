@@ -108,9 +108,12 @@ fun EditReadingRoot(
     /** File name of a photo just returned by the camera screen; null when none. */
     capturedPhoto: String? = null,
     onCapturedPhotoHandled: () -> Unit = {},
+    /** Called once when the form is first shown; ends the splash on the reminder path (005 S7). */
+    onContentReady: () -> Unit = {},
     viewModel: EditReadingViewModel = viewModel(factory = AppViewModelFactory.Default),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { onContentReady() }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

@@ -184,6 +184,7 @@ fun BpLogNavHost(
                     onTakePhoto = { navController.navigate(CapturePhotoRoute) { launchSingleTop = true } },
                     capturedPhoto = captured,
                     onCapturedPhotoHandled = { entry.savedStateHandle[KEY_CAPTURED_PHOTO] = null },
+                    onContentReady = onFirstContentReady,
                 )
             }
             composable<CapturePhotoRoute> {

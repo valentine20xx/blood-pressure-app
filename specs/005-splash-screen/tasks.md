@@ -136,13 +136,17 @@ extra tap. With the app open, tap one: the form, no splash (quickstart.md "US3")
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T023 [P] [US3] Extend `androidTest/ui/NotificationEntryTest.kt`: a cold start from the notification shows the overlay, which is gone within 2 s, and then the add-reading form with History behind it and no extra tap (SC-005); a notification intent delivered to the running activity (`onNewIntent`) opens the form without the overlay (contracts/splash-ui.md "When the splash appears")
+- [x] T023 [P] [US3] Extend `androidTest/ui/NotificationEntryTest.kt`: a cold start from the notification shows the overlay, which is gone within 2 s, and then the add-reading form with History behind it and no extra tap (SC-005); a notification intent delivered to the running activity (`onNewIntent`) opens the form without the overlay (contracts/splash-ui.md "When the splash appears")
 
 ### Implementation for User Story 3
 
-- [ ] T024 [US3] Pass `onFirstContentReady` from `BpLogNavHost` to `EditReadingRoot` in `main/ui/navigation/BpLogNavHost.kt`, and call it once on first composition in `main/ui/entry/EditReadingScreen.kt` (research S7); confirm `main/MainActivity.kt` `onNewIntent` never starts the splash; make T023 pass
+- [x] T024 [US3] Pass `onFirstContentReady` from `BpLogNavHost` to `EditReadingRoot` in `main/ui/navigation/BpLogNavHost.kt`, and call it once on first composition in `main/ui/entry/EditReadingScreen.kt` (research S7); confirm `main/MainActivity.kt` `onNewIntent` never starts the splash; make T023 pass
 
 **Checkpoint**: all three stories work on their own
+
+**US3 notes**: T023 passed before T024. On a cold start from a notification, History composes
+first behind the form and its ready signal already ended the splash. T024 still adds the form's
+own signal, so the reminder path does not depend on History loading.
 
 ---
 
