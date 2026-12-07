@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Window theme only; all UI theming is done in Compose (ui/theme/Theme.kt). -->
-    <style name="Theme.BpLog" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.BpLog" parent="android:Theme.Material.Light.NoActionBar">
+        <!-- Same color as the splash, so no white window shows before or after it (research S5). -->
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
 
     <!-- Starting window (feature 005, research S1, S4): the mark on splash_background on every
          API level. The in-app overlay then adds the name (ui/splash/SplashOverlay.kt). -->

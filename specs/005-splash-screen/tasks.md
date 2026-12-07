@@ -106,18 +106,23 @@ orientations, with TalkBack and with animations off (quickstart.md "US2").
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T016 [P] [US2] Add case V4 (animations off: `Gone` at `hideAt` with no `Hiding`) to `test/ui/splash/SplashViewModelTest.kt`; see it fail
-- [ ] T017 [P] [US2] Extend `androidTest/ui/SplashOverlayTest.kt`: the overlay is one semantics node with content description "BP Log" and nodes underneath are not in the semantics tree while it shows; the name's contrast with the background is ≥ 4.5:1 for data-model.md "Resources" `splash_on_background` against `splash_background` in light and dark (contracts/splash-ui.md "Accessibility and input" 1, 2, 4)
-- [ ] T018 [P] [US2] Add the splash overlay to `androidTest/ui/FontScaleAndThemeTest.kt` at 200% font, light and dark, portrait and a landscape-sized window: mark and name displayed and not clipped (contracts/splash-ui.md "Accessibility and input" 3)
+- [x] T016 [P] [US2] Add case V4 (animations off: `Gone` at `hideAt` with no `Hiding`) to `test/ui/splash/SplashViewModelTest.kt`; see it fail
+- [x] T017 [P] [US2] Extend `androidTest/ui/SplashOverlayTest.kt`: the overlay is one semantics node with content description "BP Log" and nodes underneath are not in the semantics tree while it shows; the name's contrast with the background is ≥ 4.5:1 for data-model.md "Resources" `splash_on_background` against `splash_background` in light and dark (contracts/splash-ui.md "Accessibility and input" 1, 2, 4)
+- [x] T018 [P] [US2] Add the splash overlay to `androidTest/ui/FontScaleAndThemeTest.kt` at 200% font, light and dark, portrait and a landscape-sized window: mark and name displayed and not clipped (contracts/splash-ui.md "Accessibility and input" 3)
 
 ### Implementation for User Story 2
 
-- [ ] T019 [P] [US2] Create `res/values-night/splash_colors.xml`, `res/values-v31/splash_colors.xml` and `res/values-night-v31/splash_colors.xml` with the dark, API 31+ light and API 31+ dark values of data-model.md "Resources" `splash_background` and `splash_on_background` (research S4)
-- [ ] T020 [P] [US2] Set `android:windowBackground` to `@color/splash_background` in `Theme.BpLog` in `res/values/themes.xml`, and create `res/values-night/themes.xml` with a dark `Theme.BpLog` (parent `android:Theme.Material.NoActionBar`, same window background) so no white window shows in dark mode (research S5, SC-007)
-- [ ] T021 [US2] Read `ValueAnimator.areAnimatorsEnabled()` in `main/MainActivity.kt` into data-model.md `SplashState.animate`, and skip the fades in `main/ui/splash/SplashOverlay.kt` and the `Hiding` phase in `main/ui/splash/SplashViewModel.kt` when it is false (FR-009); make T016 pass
-- [ ] T022 [US2] In `main/ui/splash/SplashOverlay.kt`: `clearAndSetSemantics { contentDescription = app name }` on the overlay; in `main/MainActivity.kt` wrap the content underneath in `clearAndSetSemantics {}` while the overlay shows; place the name on the end side of the mark when it does not fit below (research S9); make T017 and T018 pass
+- [x] T019 [P] [US2] Create `res/values-night/splash_colors.xml`, `res/values-v31/splash_colors.xml` and `res/values-night-v31/splash_colors.xml` with the dark, API 31+ light and API 31+ dark values of data-model.md "Resources" `splash_background` and `splash_on_background` (research S4)
+- [x] T020 [P] [US2] Set `android:windowBackground` to `@color/splash_background` in `Theme.BpLog` in `res/values/themes.xml`, and create `res/values-night/themes.xml` with a dark `Theme.BpLog` (parent `android:Theme.Material.NoActionBar`, same window background) so no white window shows in dark mode (research S5, SC-007)
+- [x] T021 [US2] Read `ValueAnimator.areAnimatorsEnabled()` in `main/MainActivity.kt` into data-model.md `SplashState.animate`, and skip the fades in `main/ui/splash/SplashOverlay.kt` and the `Hiding` phase in `main/ui/splash/SplashViewModel.kt` when it is false (FR-009); make T016 pass
+- [x] T022 [US2] In `main/ui/splash/SplashOverlay.kt`: `clearAndSetSemantics { contentDescription = app name }` on the overlay; in `main/MainActivity.kt` wrap the content underneath in `clearAndSetSemantics {}` while the overlay shows; place the name on the end side of the mark when it does not fit below (research S9); make T017 and T018 pass
 
 **Checkpoint**: US1 and US2 work; dark mode has no white frame in a screen recording
+
+**US2 notes**: T016 and T021 needed no new code; US1 already built the `animate` flag, so V4
+passed when written. T018: the landscape case uses `DeviceConfigurationOverride.ForcedSize`
+(800 × 360 dp), because a plain sized box was clipped to the emulator's portrait width. T022:
+the name-beside-the-mark fallback was already in `SplashOverlay` from T012.
 
 ---
 

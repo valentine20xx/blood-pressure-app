@@ -51,6 +51,8 @@ class SplashFlowTest {
         val launched = SystemClock.uptimeMillis()
         ActivityScenario.launch(MainActivity::class.java).use {
             assertTrue(overlayShown(), "The splash overlay is not shown at start")
+            // TalkBack cannot reach History behind the splash (contracts/splash-ui.md "Accessibility" 1).
+            assertTrue(compose.onAllNodesWithTag(TestTags.ADD_READING).fetchSemanticsNodes().isEmpty(), "History is reachable behind the splash")
 
             // The overlay covers the screen while History loads underneath; it ends on time.
             compose.waitUntil(timeoutMillis = 3_000) { !overlayShown() }
@@ -61,6 +63,7 @@ class SplashFlowTest {
             // The first frame without the splash already has the readings, not the empty state.
             assertTrue(shown("128/82"), "History did not show the readings when the splash ended")
             assertTrue(!shown("No readings yet"), "History showed the empty state")
+            assertTrue(compose.onAllNodesWithTag(TestTags.ADD_READING).fetchSemanticsNodes().isNotEmpty())
         }
     }
 

@@ -1,6 +1,15 @@
 package dev.bplog.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.ForcedSize
+import dev.bplog.app.ui.splash.SplashOverlay
+import dev.bplog.app.ui.splash.SplashPhase
+import dev.bplog.app.ui.splash.SplashState
+import kotlin.test.assertTrue
 import androidx.compose.ui.test.DeviceConfigurationOverride
 import androidx.compose.ui.test.DarkMode
 import androidx.compose.ui.test.FontScale
@@ -358,4 +367,32 @@ class FontScaleAndThemeTest(private val dark: Boolean) {
         compose.onNodeWithText("Creating report… page 3 of 7").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
     }
+
+    // Feature 005: splash overlay (FR-012, contracts/splash-ui.md "Accessibility and input" 3).
+
+    private val splashState = SplashState(phase = SplashPhase.Showing, nameVisible = true)
+
+    private fun assertSplashFits(widthDp: Int, heightDp: Int) {
+        show {
+            DeviceConfigurationOverride(DeviceConfigurationOverride.ForcedSize(DpSize(widthDp.dp, heightDp.dp))) {
+                SplashOverlay(state = splashState, onNameShown = {})
+            }
+        }
+        compose.onNodeWithTag(TestTags.SPLASH_MARK, useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag(TestTags.SPLASH_NAME, useUnmergedTree = true).assertIsDisplayed()
+        val root = compose.onNodeWithTag(TestTags.SPLASH_OVERLAY).fetchSemanticsNode().boundsInRoot
+        val mark = compose.onNodeWithTag(TestTags.SPLASH_MARK, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        val name = compose.onNodeWithTag(TestTags.SPLASH_NAME, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+        assertTrue(root.contains(name.topLeft) && root.contains(name.bottomRight - Offset(1f, 1f)), "Name clipped: $name in $root")
+        // The name never overlaps the mark's visible circle (two thirds of the drawable, centred).
+        val radius = mark.width / 3
+        val circle = Rect(mark.center.x - radius, mark.center.y - radius, mark.center.x + radius, mark.center.y + radius)
+        assertTrue(!circle.overlaps(name), "Name $name overlaps the mark's circle $circle")
+    }
+
+    @Test
+    fun splashPortrait() = assertSplashFits(widthDp = 411, heightDp = 914)
+
+    @Test
+    fun splashLandscapeSmallPhone() = assertSplashFits(widthDp = 800, heightDp = 360)
 }

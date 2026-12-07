@@ -1,5 +1,7 @@
 package dev.bplog.app.ui
 
+import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -7,7 +9,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.test.core.app.ApplicationProvider
+import dev.bplog.app.R
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onChildren
@@ -49,7 +57,7 @@ class SplashOverlayTest {
         compose.onNodeWithTag(TestTags.SPLASH_MARK, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithTag(TestTags.SPLASH_NAME, useUnmergedTree = true).assertIsDisplayed()
         val name = compose.onNodeWithTag(TestTags.SPLASH_NAME, useUnmergedTree = true).fetchSemanticsNode()
-        assertEquals("BP Log", name.config[androidx.compose.ui.semantics.SemanticsProperties.Text].joinToString { it.text })
+        assertEquals("BP Log", name.config[SemanticsProperties.Text].joinToString { it.text })
     }
 
     @Test
@@ -102,5 +110,32 @@ class SplashOverlayTest {
         compose.onNodeWithTag("underneath").performClick()
         compose.waitForIdle()
         assertEquals(0, clicks.intValue)
+    }
+
+    @Test
+    fun talkBackSeesOneNodeNamedAfterTheApp() {
+        show()
+        compose.onNodeWithContentDescription("BP Log").assertExists()
+        for (tag in listOf(TestTags.SPLASH_MARK, TestTags.SPLASH_NAME)) {
+            val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+            assertTrue(SemanticsProperties.HideFromAccessibility in node.config, "$tag is visible to TalkBack")
+        }
+    }
+
+    @Test
+    fun nameContrastIsAtLeast4_5In_lightAndDark() {
+        val app = ApplicationProvider.getApplicationContext<Context>()
+        for (night in listOf(Configuration.UI_MODE_NIGHT_NO, Configuration.UI_MODE_NIGHT_YES)) {
+            val config = Configuration(app.resources.configuration).apply {
+                uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
+            }
+            val context = app.createConfigurationContext(config)
+            val background = Color(context.getColor(R.color.splash_background))
+            val text = Color(context.getColor(R.color.splash_on_background))
+            val lighter = maxOf(background.luminance(), text.luminance())
+            val darker = minOf(background.luminance(), text.luminance())
+            val ratio = (lighter + 0.05f) / (darker + 0.05f)
+            assertTrue(ratio >= 4.5f, "Contrast $ratio for night=$night")
+        }
     }
 }

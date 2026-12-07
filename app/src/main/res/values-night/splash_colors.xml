@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark splash (feature 005, research S4). -->
+<resources>
+    <color name="splash_background">#FF1A1C1E</color>
+    <color name="splash_on_background">#FFE2E2E5</color>
+</resources>

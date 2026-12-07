@@ -13,6 +13,8 @@ import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.createSavedStateHandle
@@ -100,13 +102,17 @@ class MainActivity : ComponentActivity() {
             val open by openAddReading.collectAsStateWithLifecycle()
             val splashState by splashViewModel.state.collectAsStateWithLifecycle()
             BpLogTheme {
+                val splashShown = splashState.phase != SplashPhase.Gone
                 Box {
-                    BpLogNavHost(
-                        openAddReading = open,
-                        onOpenAddReadingHandled = { openAddReading.value = false },
-                        onFirstContentReady = { splashViewModel.onAction(SplashAction.ContentReady) },
-                    )
-                    if (splashState.phase != SplashPhase.Gone) {
+                    // While the splash shows, TalkBack cannot move into the screen behind it (research S9).
+                    Box(if (splashShown) Modifier.clearAndSetSemantics {} else Modifier) {
+                        BpLogNavHost(
+                            openAddReading = open,
+                            onOpenAddReadingHandled = { openAddReading.value = false },
+                            onFirstContentReady = { splashViewModel.onAction(SplashAction.ContentReady) },
+                        )
+                    }
+                    if (splashShown) {
                         SplashOverlay(
                             state = splashState,
                             onNameShown = { splashViewModel.onAction(SplashAction.NameShown) },
