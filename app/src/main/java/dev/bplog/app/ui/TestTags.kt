@@ -40,4 +40,9 @@ object TestTags {
     const val RESTORE_BACKUP_FIRST = "restore_backup_first"
     const val CAMERA_SHUTTER = "camera_shutter"
     const val CAMERA_CLOSE = "camera_close"
+
+    // Feature 005: splash screen
+    const val SPLASH_OVERLAY = "splash_overlay"
+    const val SPLASH_MARK = "splash_mark"
+    const val SPLASH_NAME = "splash_name"
 }

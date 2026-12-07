@@ -2,4 +2,12 @@
 <resources>
     <!-- Window theme only; all UI theming is done in Compose (ui/theme/Theme.kt). -->
     <style name="Theme.BpLog" parent="android:Theme.Material.Light.NoActionBar" />
+
+    <!-- Starting window (feature 005, research S1, S4): the mark on splash_background on every
+         API level. The in-app overlay then adds the name (ui/splash/SplashOverlay.kt). -->
+    <style name="Theme.BpLog.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.BpLog</item>
+    </style>
 </resources>

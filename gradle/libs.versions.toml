@@ -8,6 +8,7 @@ navigationCompose = "2.10.2"
 lifecycle = "2.11.1"
 room = "2.8.5"
 coreKtx = "1.19.1"
+coreSplashscreen = "1.2.0"
 coroutines = "1.11.0"
 serializationJson = "1.13.0"
 camerax = "1.7.0"
@@ -21,6 +22,7 @@ espresso = "3.7.0"
 
 [libraries]
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }
 androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activityCompose" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }

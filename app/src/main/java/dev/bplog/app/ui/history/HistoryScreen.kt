@@ -82,9 +82,14 @@ fun HistoryRoot(
     /** Id of a reading deleted from the edit screen, to delete here with "Undo"; null if none. */
     pendingDeleteId: Long?,
     onPendingDeleteHandled: () -> Unit,
+    /** Called once the readings or the empty message are shown (feature 005, research S7). */
+    onContentReady: () -> Unit = {},
     viewModel: HistoryViewModel = viewModel(factory = AppViewModelFactory.Default),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state.isLoading) {
+        if (!state.isLoading) onContentReady()
+    }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current

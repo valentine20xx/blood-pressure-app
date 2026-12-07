@@ -70,11 +70,14 @@ private fun NavDestination?.isTopLevel(): Boolean =
  * App navigation. History is the start destination; the bottom bar shows on top-level screens.
  * When [openAddReading] is true (a reminder notification was tapped), the add-reading form opens
  * on top of History, so Back leads to History (contracts/ui-navigation.md "Reminder entry point").
+ * [onFirstContentReady] is called when the first screen shows its content, so the splash can
+ * end (feature 005, research S7); it may be called more than once.
  */
 @Composable
 fun BpLogNavHost(
     openAddReading: Boolean = false,
     onOpenAddReadingHandled: () -> Unit = {},
+    onFirstContentReady: () -> Unit = {},
     navController: NavHostController = rememberNavController(),
 ) {
     val backStackEntry by navController.currentBackStackEntryAsState()
@@ -142,6 +145,7 @@ fun BpLogNavHost(
                     onSavedMessageShown = { handle[KEY_READING_SAVED] = false },
                     pendingDeleteId = deleteId,
                     onPendingDeleteHandled = { handle[KEY_DELETE_READING_ID] = null },
+                    onContentReady = onFirstContentReady,
                 )
             }
             composable<SummaryRoute> {

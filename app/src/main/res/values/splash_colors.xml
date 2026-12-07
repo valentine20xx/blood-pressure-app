@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Splash screen colors (feature 005, research S4). The system splash, the in-app overlay and
+     the window behind the app all use splash_background, so they match exactly. -->
+<resources>
+    <color name="splash_background">#FFFCFCFF</color>
+    <color name="splash_on_background">#FF1A1C1E</color>
+</resources>
